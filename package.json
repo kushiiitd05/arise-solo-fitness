@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:integration": "ARISE_E2E_INTEGRATION=1 playwright test e2e/integration",
+    "check": "npm run typecheck && npm test && npm run test:db",
+    "test:db": "node scripts/check-game-transactions.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.32",
@@ -23,7 +30,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.35.2",
     "lucide-react": "^0.577.0",
-    "next": "16.1.6",
+    "next": "16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "tailwind-merge": "^3.5.0",
@@ -41,15 +48,22 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/ui": "^4.1.0",
+    "@vitest/ui": "^4.1.12",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "16.4.6",
     "jsdom": "^29.0.0",
     "pg": "^8.20.0",
     "prisma": "^7.5.0",
     "supabase": "^2.78.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.12",
+    "@electric-sql/pglite": "0.4.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "effect": "3.22.5"
   }
 }

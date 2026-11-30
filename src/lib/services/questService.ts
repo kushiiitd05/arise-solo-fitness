@@ -1,5 +1,5 @@
+import { getAuthHeaders } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase";
-import { generateDynamicDailyQuests } from "@/lib/game/questEngine";
 
 export interface DailyQuestItem {
   id: string;
@@ -13,96 +13,43 @@ export interface DailyQuestItem {
   difficulty?: "EASY" | "NORMAL" | "HARD";
 }
 
-/** Get today's daily quest record */
+/** Load today's quests, generating a missing day through the authenticated route. */
 export async function getDailyQuests(userId: string) {
   if (!userId || userId === "local-user") return { quests: [], rowId: null };
-  const today = new Date().toISOString().split("T")[0];
-
-  const { data, error } = await supabase
-    .from("daily_quests")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("quest_date", today)
-    .limit(1);
-
-  if (error) {
-    console.error("[getDailyQuests] Error:", error.message);
-    return { quests: [], rowId: null };
+  const headers = await getAuthHeaders();
+  let response = await fetch("/api/quests/daily", { headers });
+  if (!response.ok) throw new Error("Could not load daily quests");
+  let result = await response.json();
+  if (result.generated === false) {
+    const generated = await fetch("/api/quests/daily", { method: "POST", headers });
+    if (!generated.ok) throw new Error("Could not prepare today's quests");
+    response = await fetch("/api/quests/daily", { headers });
+    if (!response.ok) throw new Error("Could not load daily quests");
+    result = await response.json();
   }
-
-  const row = data && data.length > 0 ? data[0] : null;
-  const rawQuests: DailyQuestItem[] = Array.isArray(row?.quests) ? row.quests : [];
-  return { quests: rawQuests, rowId: row?.id };
+  return { quests: Array.isArray(result.quests) ? result.quests as DailyQuestItem[] : [], rowId: result.rowId ?? null };
 }
 
 /** Update quest progress */
-export async function updateQuestProgress(userId: string, questId: string, newCurrent: number, target: number) {
+export async function updateQuestProgress(userId: string, questId: string, newCurrent: number, _target: number) {
   if (!userId || userId === "local-user") return;
-  const today = new Date().toISOString().split("T")[0];
+  const response = await fetch("/api/quests/update", {
+    method: "POST",
+    headers: await getAuthHeaders(),
+    body: JSON.stringify({ questId, newCurrent }),
+  });
+  if (!response.ok) throw new Error("Could not save quest progress");
+  const data = await response.json();
+  const quest = data.quests?.find((item: DailyQuestItem) => item.id === questId);
+  return { completed: quest?.completed ?? false };
 
-  const { data: rows, error } = await supabase
-    .from("daily_quests")
-    .select("id, quests")
-    .eq("user_id", userId)
-    .eq("quest_date", today)
-    .limit(1);
-
-  const data = rows && rows.length > 0 ? rows[0] : null;
-  if (error || !data) {
-    return;
-  }
-
-  const quests: DailyQuestItem[] = Array.isArray(data.quests) ? data.quests : [];
-  const updated = quests.map((q) =>
-    q.id === questId
-      ? { ...q, current: newCurrent, completed: newCurrent >= target }
-      : q
-  );
-
-  const allCompleted = updated.every((q) => q.completed);
-
-  await supabase
-    .from("daily_quests")
-    .update({ quests: updated, all_completed: allCompleted })
-    .eq("id", data.id);
-
-  return { completed: newCurrent >= target };
 }
 
-/** Generate today's quests row */
+/** Generate today's quests from server-side level and completion history. */
 export async function generateDailyQuestsForUser(userId: string) {
   if (!userId || userId === "local-user") return;
-  const today = new Date().toISOString().split("T")[0];
-
-  const { data: existing } = await supabase
-    .from("daily_quests")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("quest_date", today)
-    .limit(1);
-
-  if (existing && existing.length > 0) return;
-
-  // Fetch user's level and job_class for dynamic quest scaling
-  const { data: userRow } = await supabase
-    .from("users")
-    .select("level, job_class")
-    .eq("id", userId)
-    .limit(1);
-  const level = userRow && userRow.length > 0 ? (userRow[0].level ?? 1) : 1;
-  const jobClass = userRow && userRow.length > 0 ? (userRow[0].job_class ?? "NONE") : "NONE";
-
-  // New user has no history and no previousTypes — pass empty arrays
-  const quests = generateDynamicDailyQuests(level, jobClass, today, [], []);
-
-  await supabase.from("daily_quests").insert({
-    user_id: userId,
-    quest_date: today,
-    quests,
-    all_completed: false,
-    penalty_triggered: false,
-    bonus_xp_claimed: false,
-  });
+  const response = await fetch("/api/quests/daily", { method: "POST", headers: await getAuthHeaders() });
+  if (!response.ok) throw new Error("Could not prepare today's quests");
 }
 
 /** Check if the user missed yesterday's quests */

@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/api-client";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Package, Shield, Zap, Sparkles, Loader2, Info, CheckCircle2, X, Trash2, ChevronRight } from "lucide-react";
@@ -48,10 +49,7 @@ export default function Inventory({ userId, dispatch, onEquipChange }: Inventory
     try {
       const res = await fetch("/api/inventory/equip", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${userId}`,
-        },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({ userItemId: item.id, equip: newEquipStatus }),
       });
       const json = await res.json();

@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
-import { Orbitron, Exo_2, Share_Tech_Mono } from "next/font/google";
+import { Quantico, Exo_2, Share_Tech_Mono } from "next/font/google";
 import "./globals.css";
 import ManaEffect from "@/components/system/ManaEffect";
 
-const orbitron = Orbitron({
+const orbitron = Quantico({
+  weight: "700",
   subsets: ["latin"],
-  variable: "--font-orbitron",
+  variable: "--font-display",
 });
 
 const exo2 = Exo_2({
   subsets: ["latin"],
-  variable: "--font-exo",
+  variable: "--font-body",
 });
 
 const shareTechMono = Share_Tech_Mono({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-share-tech-mono",
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {

@@ -1,63 +1,36 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { POST } from "@/app/api/shadows/extract/route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-// Mock supabaseServer
-vi.mock("@/lib/supabase-server", () => ({
-  supabaseServer: {
-    from: vi.fn().mockReturnThis(),
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    update: vi.fn().mockReturnThis(),
-    insert: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
-  },
-}));
-
-const makeReq = (userId = "test-user-id") =>
-  new NextRequest("http://localhost/api/shadows/extract", {
-    method: "POST",
-    headers: { authorization: `Bearer ${userId}` },
-  });
-
+const { from, getUserId } = vi.hoisted(() => ({ from: vi.fn(), getUserId: vi.fn() }));
+vi.mock("@/lib/api-auth", () => ({ getUserId }));
+vi.mock("@/lib/supabase-server", () => ({ supabaseServer: { from } }));
+import { POST } from "@/app/api/shadows/extract/route";
+import { SHADOWS_DB } from "@/lib/game/shadowSystem";
+const request = () => new NextRequest("http://localhost/api/shadows/extract", { method: "POST" });
+function query(result: unknown) {
+  const chain = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue(result), then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve) };
+  return chain;
+}
+beforeEach(() => { vi.clearAllMocks(); getUserId.mockResolvedValue("verified-hunter"); });
 describe("POST /api/shadows/extract", () => {
-  it("returns 401 when no bearer token", async () => {
-    const req = new NextRequest("http://localhost/api/shadows/extract", { method: "POST" });
-    const res = await POST(req);
-    expect(res.status).toBe(401);
+  it("requires verified identity", async () => {
+    getUserId.mockResolvedValue(null);
+    expect((await POST(request())).status).toBe(401);
+    expect(from).not.toHaveBeenCalled();
   });
-
-  it("returns 400 when extraction_tokens = 0", async () => {
-    const { supabaseServer } = await import("@/lib/supabase-server");
-    const sb = supabaseServer as any;
-    sb.from.mockReturnThis();
-    sb.select.mockReturnThis();
-    sb.eq.mockReturnThis();
-    sb.maybeSingle.mockResolvedValueOnce({
-      data: { extraction_tokens: 0, hunter_rank: "E" },
-      error: null,
-    });
-    const res = await POST(makeReq());
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toContain("token");
+  it("does not consume tokens or query the catalogue when no tokens remain", async () => {
+    const user = query({ data: { extraction_tokens: 0, hunter_rank: "E" }, error: null });
+    from.mockReturnValue(user);
+    const response = await POST(request());
+    expect(response.status).toBe(400);
+    expect(user.update).not.toHaveBeenCalled();
   });
-
-  it("returns complete:true when all shadows owned", async () => {
-    const { supabaseServer } = await import("@/lib/supabase-server");
-    const { SHADOWS_DB } = await import("@/lib/game/shadowSystem");
-    const sb = supabaseServer as any;
-    sb.from.mockReturnThis();
-    sb.select.mockReturnThis();
-    sb.eq.mockReturnThis();
-    sb.update.mockReturnThis();
-    // First call: user row
-    sb.maybeSingle
-      .mockResolvedValueOnce({ data: { extraction_tokens: 1, hunter_rank: "E" }, error: null })
-      // Second call: owned shadows (all 17)
-      .mockResolvedValueOnce({ data: SHADOWS_DB.map(s => ({ shadow_id: s.id })), error: null });
-    const res = await POST(makeReq());
-    const body = await res.json();
-    expect(body.complete).toBe(true);
+  it("recognizes a complete army using the actual multi-row owned-shadow query", async () => {
+    const user = query({ data: { extraction_tokens: 1, hunter_rank: "E" }, error: null });
+    const owned = query({ data: SHADOWS_DB.map(shadow => ({ shadow_id: shadow.id })), error: null });
+    from.mockImplementation(table => table === "users" ? user : owned);
+    const response = await POST(request());
+    expect(await response.json()).toEqual({ complete: true, extraction_tokens: 0 });
+    expect(user.update).toHaveBeenCalledWith({ extraction_tokens: 0 });
   });
 });

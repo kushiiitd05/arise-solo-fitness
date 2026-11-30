@@ -1,5 +1,6 @@
 "use client";
 
+import { getAuthHeaders } from "@/lib/api-client";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, CheckCircle2 } from "lucide-react";
@@ -40,9 +41,7 @@ export function ExerciseGuideModal({
     let cancelled = false;
     setGuideLoading(true);
 
-    fetch(`/api/exercise-guide?exerciseId=${encodeURIComponent(exercise.id)}`, {
-      headers: { Authorization: `Bearer ${userId}` },
-    })
+    getAuthHeaders().then(headers => fetch(`/api/exercise-guide?exerciseId=${encodeURIComponent(exercise.id)}`, { headers }))
       .then((r) => r.json())
       .then((data) => {
         if (!cancelled && data.guide) {
@@ -89,10 +88,7 @@ export function ExerciseGuideModal({
     try {
       const res = await fetch("/api/exercise-guide/visual-unlock", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${userId}`,
-        },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({ exerciseId: exercise.id }),
       });
 

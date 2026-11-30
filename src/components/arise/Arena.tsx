@@ -1,5 +1,6 @@
 "use client";
 
+import { getAuthHeaders } from "@/lib/api-client";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Swords, User, ShieldAlert, Trophy, History, BarChart3, ChevronRight } from "lucide-react";
@@ -132,9 +133,7 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
     if (activeTab !== "HISTORY") return;
     const userId = state.user.id;
     if (!userId) return;
-    fetch("/api/arena/history", {
-      headers: { "Authorization": `Bearer ${userId}` },
-    })
+    getAuthHeaders().then(headers => fetch("/api/arena/history", { headers }))
       .then(r => r.json())
       .then(d => setBattleHistory(d.battles ?? []))
       .catch(err => console.error("[Arena] History fetch failed:", err));
@@ -156,10 +155,7 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
     try {
       const res = await fetch("/api/arena/battle", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${userId}`,
-        },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({
           exercise: selectedExercise,
           opponentName: opponent.name,
@@ -201,7 +197,7 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
 
       // Refresh history so HISTORY tab is up-to-date after battle
       const histRes = await fetch("/api/arena/history", {
-        headers: { "Authorization": `Bearer ${userId}` },
+        headers: await getAuthHeaders(),
       });
       if (histRes.ok) {
         const histData = await histRes.json();

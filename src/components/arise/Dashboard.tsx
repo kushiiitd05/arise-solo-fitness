@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { GameState, rankAtLevel, xpForLevel } from "@/lib/gameReducer";
+import { ATTRIBUTE_KEYS, composeLoadoutStats } from "@/lib/game/loadoutStats";
+import { GameState, DailyQuest, xpForLevel } from "@/lib/gameReducer";
 import { nextRankInfo } from "@/lib/game/xpEngine";
 import type { HunterRank } from "@/lib/game/xpEngine";
 import { 
@@ -12,8 +13,11 @@ import {
   LayoutDashboard, Ghost, Package, DoorOpen, Swords, Zap,
   Settings2, Plus, Bell, X, Shield, Sparkles, Activity, Swords as SwordsIcon, Trophy, Users
 } from "lucide-react";
+import MissionControl from "./MissionControl";
+import { questExerciseType, questProgress } from "./missionProgress";
 import BossEvent from "./BossEvent";
 import ShadowArmy from "./ShadowArmy";
+import ShadowArchive from "./ShadowArchive";
 import Inventory from "./Inventory";
 import DungeonGate from "./DungeonGate";
 import Arena from "./Arena";
@@ -39,13 +43,16 @@ function cn(...inputs: ClassValue[]) {
 interface DashboardProps {
   state: GameState;
   dispatch: React.Dispatch<any>;
+  demoMode?: boolean;
 }
 
-export default function Dashboard({ state, dispatch }: DashboardProps) {
+export default function Dashboard({ state, dispatch, demoMode = false }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<"STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA" | "GUILD">("STATUS");
   const [showProfile, setShowProfile] = useState(false);
   const [showQuestBoard, setShowQuestBoard] = useState(false);
   const [showWorkout, setShowWorkout] = useState(false);
+  const [workoutQuest, setWorkoutQuest] = useState<DailyQuest | undefined>();
+  const startMission = (quest?: DailyQuest) => { setWorkoutQuest(quest); setShowWorkout(true); };
   const [showSettings, setShowSettings] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
@@ -60,7 +67,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
   } | null>(null);
 
   const { user, stats, dailyQuests, chapters, shadows } = state;
-  const rank = rankAtLevel(user.level);
+  const rank = user.rank || "E";
   const xpMax = xpForLevel(user.level);
 
   const prevRankRef = useRef<string>(rank);
@@ -115,12 +122,31 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
     fetchTokens();
   }, [user.id]);
 
+  const refreshLoadout = async () => {
+    try {
+      const { loadUser } = await import("@/lib/services/userService");
+      const { getUserInventory } = await import("@/lib/services/inventoryService");
+      const { getUserShadows } = await import("@/lib/services/shadowService");
+      const [profile, items, owned] = await Promise.all([loadUser(user.id), getUserInventory(user.id), getUserShadows(user.id)]);
+      if (!profile.stats) throw new Error("Could not refresh base attributes");
+      const base = { ...state.stats };
+      for (const key of ATTRIBUTE_KEYS) base[key] = profile.stats[key] ?? 10;
+      const ids = owned.map(shadow => shadow.shadow_id);
+      const updated = composeLoadoutStats(base, items, ids);
+      dispatch({ type: "SET_USER", payload: { stats: updated } });
+      dispatch({ type: "SET_DATA", payload: { stats: updated, shadows: ids } });
+      setExtractionTokens(profile.user?.extraction_tokens ?? 0);
+    } catch {
+      dispatch({ type: "ADD_NOTIFICATION", payload: { type: "SYSTEM", title: "Loadout could not sync", body: "Reopen your hunter profile to retry.", icon: "!" } });
+    }
+  };
+
   const handleChapterUnlocked = (newCount: number) => {
     // newCount is 1-based total unlocked; index of newly unlocked chapter is newCount - 1
     const newlyUnlocked = state.chapters?.[newCount - 1];
     if (!newlyUnlocked) return;
-    // Valid URLs: only comix.to links (not webtoons list page)
-    const validUrl = newlyUnlocked.externalUrl?.includes("comix.to")
+    // Archive links open the official publisher story pages.
+    const validUrl = newlyUnlocked.externalUrl?.startsWith("https://sololeveling.netmarble.com/")
       ? newlyUnlocked.externalUrl
       : null;
     setChapterUnlockData({
@@ -180,7 +206,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
   const currentRankGlow  = rankGlows[rank]  || "rgba(148,163,184,0.2)";
 
   return (
-    <div className="bg-[#030308] min-h-screen text-[#E2E8F0] font-exo relative overflow-hidden flex flex-col scanlines selection:bg-[#7C3AED]/30">
+    <div className="hunter-dashboard bg-[#030308] min-h-screen text-[#E2E8F0] font-exo relative overflow-hidden flex flex-col scanlines selection:bg-[#7C3AED]/30">
       <style jsx global>{`
         .scanlines {
           position: relative;
@@ -251,6 +277,8 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   : "text-[#94A3B8] hover:text-[#E2E8F0] hover:bg-white/5"
               )}
               title={tab.label}
+              aria-label={`${tab.label.toLowerCase()} tab`}
+              aria-current={activeTab === tab.id ? "page" : undefined}
             >
               <div className={cn("transition-transform group-hover:scale-110 duration-300", activeTab === tab.id && "drop-shadow-[0_0_10px_rgba(124,58,237,0.9)]")}>
                 {tab.icon}
@@ -274,7 +302,8 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
         </div>
 
         <button
-          onClick={() => setShowSettings(true)}
+          aria-label="Open settings"
+          onClick={() => demoMode ? window.location.assign("/") : setShowSettings(true)}
           className="p-4 text-[#94A3B8] hover:text-[#E2E8F0] transition-all group hover:bg-white/5 rounded-xl"
         >
           <Settings2 size={22} className="group-hover:rotate-90 transition-transform duration-500" />
@@ -285,15 +314,15 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
 
       <div className="lg:pl-20 flex-1 flex flex-col relative z-10 h-full overflow-hidden">
         {/* ── TOP HEADER ── */}
-        <header className="px-10 py-6 flex items-center justify-between border-b border-white/5 relative"
+        <header className="px-4 sm:px-8 lg:px-10 py-5 flex flex-wrap gap-5 items-center justify-between border-b border-white/5 relative"
           style={{ background: "linear-gradient(to bottom, rgba(3,3,8,0.98) 0%, rgba(3,3,8,0.85) 100%)" }}
         >
           {/* Subtle header top accent */}
           <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: `linear-gradient(to right, transparent, ${currentRankColor}30, transparent)` }} />
 
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 sm:gap-8 min-w-0">
             {/* Avatar with rank-colored glow ring */}
-            <div className="relative cursor-pointer group" onClick={() => setShowProfile(true)}>
+            <div role="button" tabIndex={0} aria-label="Open hunter profile" className="relative cursor-pointer group" onClick={() => setShowProfile(true)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setShowProfile(true); } }}>
               {/* Rank glow ring */}
               <div
                 className="absolute -inset-1 rounded-[20px] opacity-50 group-hover:opacity-80 transition-opacity animate-pulse"
@@ -309,9 +338,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   boxShadow: `0 0 20px ${currentRankGlow}`,
                 }}
               >
-                <span className="text-4xl filter grayscale group-hover:grayscale-0 transition-all duration-500">
-                  {JOB_CLASS_ICONS[user.jobClass as keyof typeof JOB_CLASS_ICONS] || "👤"}
-                </span>
+                <div className="hunter-avatar" role="img" aria-label="Jinwoo hunter portrait" />
               </div>
               {/* Rank badge — rank-colored */}
               <div
@@ -357,12 +384,12 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-[#10B981]" style={{ animation: "online-pulse 2s ease-in-out infinite", boxShadow: "0 0 6px rgba(16,185,129,0.8)" }} />
-                  <span className="system-readout text-[8px] text-[#10B981] font-black">ONLINE</span>
+                  <span className="system-readout text-[8px] text-[#10B981] font-black">{demoMode ? "LOCAL DEMO" : "ONLINE"}</span>
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 {/* Animated XP bar */}
-                <div className="relative h-2.5 rounded-full overflow-hidden border border-white/5" style={{ width: "min(384px, 60vw)", background: "rgba(255,255,255,0.04)" }}>
+                <div className="relative h-2.5 rounded-full overflow-hidden border border-white/5" style={{ width: "min(300px, 40vw)", background: "rgba(255,255,255,0.04)" }}>
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${(user.currentXp / xpMax) * 100}%` }}
@@ -373,13 +400,13 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent" style={{ animation: "stat-bar-shine 3s ease-in-out infinite" }} />
                 </div>
                 <span className="system-readout text-[10px] text-[#06B6D4] font-black tracking-widest">
-                  {Math.floor((user.currentXp / xpMax) * 100)}%_SYNC
+                  {Math.floor((user.currentXp / xpMax) * 100)}% XP
                 </span>
               </div>
               {/* Compact rank progression HUD — shows XP gate toward next rank */}
               {(() => {
                 const nextInfo = nextRankInfo(user.rank as HunterRank);
-                const totalXp = user.stats?.totalXpEarned ?? 0;
+                const totalXp = stats?.totalXpEarned ?? 0;
                 if (!nextInfo.nextRank) {
                   return (
                     <div className="flex items-center gap-3 mt-2">
@@ -411,7 +438,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
              <div className="hidden xl:flex items-center gap-10 mr-8">
                 {(() => {
                   const staminaMax = (stats?.vitality ?? 10) * 10;
@@ -428,14 +455,14 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                 ))}
              </div>
              
-             <button onClick={() => setShowQuestBoard(true)} className="p-4 bg-[#080514]/80 border border-white/10 rounded-2xl hover:border-[#7C3AED]/50 hover:bg-[#7C3AED]/10 transition-all relative group active:scale-95 shadow-xl">
+             <button aria-label="Open daily quests" onClick={() => setShowQuestBoard(true)} className="p-4 bg-[#080514]/80 border border-white/10 rounded-2xl hover:border-[#7C3AED]/50 hover:bg-[#7C3AED]/10 transition-all relative group active:scale-95 shadow-xl">
                 <Bell size={24} className="text-[#E2E8F0] group-hover:animate-swing" />
                 <div className="absolute top-4 right-4 w-2 h-2 bg-[#EF4444] rounded-full shadow-[0_0_10px_#EF4444] animate-pulse" />
              </button>
              
              <button
-               onClick={() => setShowWorkout(true)}
-               className="relative px-8 py-4 text-[#030308] font-orbitron font-black text-[11px] tracking-[0.3em] rounded-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden group"
+               onClick={() => startMission()}
+               className="relative px-5 sm:px-8 py-4 text-[#030308] font-orbitron font-black text-[11px] tracking-[0.3em] rounded-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden group"
                style={{
                  background: "linear-gradient(135deg, #06B6D4, #38BDF8, #7C3AED)",
                  backgroundSize: "200% 200%",
@@ -452,11 +479,13 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
         </header>
 
         {/* ── MAIN CONTENT ── */}
-        <main className="flex-1 overflow-y-auto p-12 no-scrollbar pb-40">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 no-scrollbar pb-32">
           <AnimatePresence mode="wait">
+            {demoMode && !["STATUS", "SHADOWS", "GATES"].includes(activeTab) && (<section className="max-w-3xl mx-auto system-panel p-8 sm:p-12 text-center"><Shield className="mx-auto text-cyan-300 mb-5" size={38} /><h2 className="text-2xl text-white font-bold mb-3">Your next gate is waiting.</h2><p className="text-slate-400 leading-relaxed mb-6">Sign in to use {activeTab.toLowerCase()}, save your hunter online, and continue beyond the demo.</p><a href="/" className="inline-flex rounded-xl bg-cyan-300 text-slate-950 px-6 py-3 font-bold">Awaken your hunter</a><button onClick={() => setActiveTab("STATUS")} className="block mx-auto mt-5 text-sm text-violet-300">Return to mission control</button></section>)}
             {activeTab === "STATUS" && (
-              <motion.div key="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto space-y-12">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <motion.div key="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto space-y-6 sm:space-y-10">
+                <MissionControl state={state} onTrain={startMission} onQuests={() => setShowQuestBoard(true)} onTrial={() => demoMode ? setShowProfile(true) : setShowTrial(true)} />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                   {[
                     { label: "STRENGTH",  val: stats.strength,     hexColor: "#EF4444", icon: <Zap size={20} /> },
                     { label: "AGILITY",   val: stats.agility,      hexColor: "#38BDF8", icon: <Sparkles size={20} /> },
@@ -471,7 +500,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                         backdropFilter: "blur(12px)",
                         border: `1px solid ${s.hexColor}20`,
                         borderRadius: "20px",
-                        padding: "28px",
+                        padding: "clamp(16px, 2.3vw, 28px)",
                         boxShadow: `0 0 0 0 ${s.hexColor}00`,
                         transition: "all 0.4s cubic-bezier(0.4,0,0.2,1)",
                       }}
@@ -520,27 +549,32 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-12 items-start">
-                   <div className="xl:col-span-2 space-y-12">
-                      <div className="system-panel p-10 border-[#7C3AED]/30 bg-[#080514]/40 shadow-2xl backdrop-blur-xl">
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 sm:gap-10 items-start">
+                   <div className="xl:col-span-2 space-y-6 sm:space-y-10">
+                      <div className="system-panel p-5 sm:p-8 border-[#7C3AED]/30 bg-[#080514]/40 shadow-2xl backdrop-blur-xl">
                          <div className="flex justify-between items-center mb-12">
                             <div>
-                               <h2 className="text-2xl font-black text-[#E2E8F0] tracking-tight uppercase italic underline underline-offset-8 decoration-[#7C3AED]/40">Active Investigations</h2>
-                               <p className="system-readout text-[10px] text-[#94A3B8] mt-3 italic tracking-wide">SYSTEM_MESSAGES_SYNCED</p>
+                               <h2 className="text-2xl font-black text-[#E2E8F0] tracking-tight uppercase italic underline underline-offset-8 decoration-[#7C3AED]/40">Daily quests</h2>
+                               <p className="system-readout text-[10px] text-[#94A3B8] mt-3 italic tracking-wide">REAL WORK / REAL PROGRESS</p>
                             </div>
                             <div className="flex flex-col items-end">
-                              <span className="system-readout text-[10px] text-[#EF4444] font-black animate-pulse uppercase tracking-widest">PENALTY_IMMESH_RISK</span>
+                              <span className="system-readout text-[10px] text-[#EF4444] font-black animate-pulse uppercase tracking-widest">DAILY RESET</span>
                               <span className="system-readout text-[14px] text-white font-black mt-1 tabular-nums">{penaltyCountdown}</span>
                             </div>
                          </div>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {(dailyQuests || []).slice(0, 4).map((q: any) => {
-                              const pct = Math.min(100, ((q.current || 0) / q.target) * 100);
+                              const pct = questProgress(q);
                               const isComplete = pct >= 100;
                               const diffColor = q.difficulty === "HARD" ? "#EF4444" : q.difficulty === "EASY" ? "#10B981" : "#06B6D4";
                               return (
                                 <div
                                   key={q.id}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`${q.completed ? "Review" : "Train"} ${q.name}`}
+                                  onClick={() => questExerciseType(q) && !q.completed ? startMission(q) : setShowQuestBoard(true)}
+                                  onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); questExerciseType(q) && !q.completed ? startMission(q) : setShowQuestBoard(true); } }}
                                   className="flex items-center gap-5 group cursor-pointer relative overflow-hidden transition-all duration-500"
                                   style={{
                                     padding: "20px",
@@ -583,10 +617,10 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                             })}
                          </div>
                       </div>
-                      <ErrorBoundary><BossEvent state={state} dispatch={dispatch} onChapterUnlocked={handleChapterUnlocked} /></ErrorBoundary>
+                      {!demoMode && <ErrorBoundary><BossEvent state={state} dispatch={dispatch} onChapterUnlocked={handleChapterUnlocked} /></ErrorBoundary>}
                    </div>
-                   <div className="space-y-12">
-                      <div className="system-panel p-10 border-[#06B6D4]/30 bg-[#030308]/60 backdrop-blur-3xl shadow-2xl">
+                   <div className="space-y-6 sm:space-y-10">
+                      <div className="system-panel p-5 sm:p-8 border-[#06B6D4]/30 bg-[#030308]/60 backdrop-blur-3xl shadow-2xl">
                          <h2 className="text-[12px] font-black text-[#06B6D4] mb-10 system-readout tracking-[0.5em] uppercase italic">SYSTEM_LOGS</h2>
                          <div className="space-y-5">
                             {chapters?.slice(0, 5).map((ch: any) => (
@@ -630,7 +664,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                             ))}
                          </div>
                       </div>
-                      <div className="system-panel p-10 bg-gradient-to-br from-[#7C3AED]/20 to-transparent border-[#7C3AED]/40 shadow-2xl group cursor-pointer" onClick={() => setActiveTab("SHADOWS")}>
+                      <div className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#7C3AED]/20 to-transparent border-[#7C3AED]/40 shadow-2xl group cursor-pointer" onClick={() => setActiveTab("SHADOWS")}>
                          <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase">SHADOW_ARMY_COMMAND</h3>
                          <div className="flex items-end justify-between">
                             <div className="text-6xl font-orbitron font-black text-[#7C3AED] drop-shadow-[0_0_20px_#7C3AED] group-hover:scale-110 transition-transform">{shadows?.length || 0}</div>
@@ -638,7 +672,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                          </div>
                       </div>
                       <div
-                        className="system-panel p-10 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
+                        className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
                         onClick={() => setShowLeaderboard(true)}
                       >
                         <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase">WORLD_RANKINGS</h3>
@@ -648,7 +682,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                         </div>
                       </div>
                       <div
-                        className="system-panel p-10 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
+                        className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
                         onClick={() => setShowAchievements(true)}
                       >
                         <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase flex items-center gap-2">
@@ -677,7 +711,9 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
               </motion.div>
             )}
 
-            {activeTab === "SHADOWS" && (
+            {demoMode && activeTab === "SHADOWS" && <ShadowArchive key="shadow-preview" />}
+            {demoMode && activeTab === "GATES" && <DungeonGate key="gate-preview" isOpen onEnter={() => startMission()} />}
+            {!demoMode && activeTab === "SHADOWS" && (
               <motion.div key="shadows" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-7xl mx-auto">
                 <ErrorBoundary><ShadowArmy
                   userId={user.id}
@@ -685,117 +721,28 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                   stats={stats}
                   extractionTokens={extractionTokens}
                   dispatch={dispatch}
-                  onExtractionChange={async () => {
-                    // Re-derive stats from raw base to prevent double shadow application
-                    // state.user.stats = raw base stored at login (pre-item, pre-shadow)
-                    // state.stats = current active stats (already has item + shadow multipliers)
-                    // We must start from state.user.stats, not state.stats
-                    try {
-                      const { getUserInventory } = await import("@/lib/services/inventoryService");
-                      const { getUserShadows } = await import("@/lib/services/shadowService");
-                      const { calculateModifiedStats } = await import("@/lib/game/shadowSystem");
-                      const STAT_KEYS = ["strength","vitality","agility","intelligence","perception","sense"] as const;
-
-                      const [invItems, shadowRows] = await Promise.all([
-                        getUserInventory(user.id).catch(() => []),
-                        getUserShadows(user.id).catch(() => []),
-                      ]);
-
-                      // Step 1: item bonuses on raw base
-                      const rawBase = state.user.stats;
-                      const bonuses: Record<string, number> = {};
-                      for (const invItem of invItems) {
-                        if (!invItem.equipped || !invItem.items?.effects) continue;
-                        for (const [key, val] of Object.entries(invItem.items.effects)) {
-                          if (STAT_KEYS.includes(key as any) && typeof val === "number") {
-                            bonuses[key] = (bonuses[key] ?? 0) + val;
-                          }
-                        }
-                      }
-                      const itemBoosted = rawBase ? {
-                        ...rawBase,
-                        strength:     (rawBase.strength     ?? 10) + (bonuses.strength     ?? 0),
-                        vitality:     (rawBase.vitality     ?? 10) + (bonuses.vitality     ?? 0),
-                        agility:      (rawBase.agility      ?? 10) + (bonuses.agility      ?? 0),
-                        intelligence: (rawBase.intelligence ?? 10) + (bonuses.intelligence ?? 0),
-                        perception:   (rawBase.perception   ?? 10) + (bonuses.perception   ?? 0),
-                        sense:        (rawBase.sense        ?? 10) + (bonuses.sense        ?? 0),
-                      } : rawBase;
-
-                      // Step 2: shadow multipliers on item-boosted base
-                      const newShadowIds = shadowRows.map(s => s.shadow_id);
-                      const stateForCalc = { ...state, stats: itemBoosted, shadows: newShadowIds };
-                      const finalStats = calculateModifiedStats(stateForCalc);
-
-                      dispatch({ type: "SET_DATA", payload: { stats: finalStats, shadows: newShadowIds } });
-
-                      // Step 3: update token count display
-                      const { supabase } = await import("@/lib/supabase");
-                      const { data } = await supabase
-                        .from("users")
-                        .select("extraction_tokens")
-                        .eq("id", user.id)
-                        .maybeSingle();
-                      if (data?.extraction_tokens !== undefined) {
-                        setExtractionTokens(data.extraction_tokens ?? 0);
-                      }
-                    } catch (err) {
-                      console.error("[Dashboard] onExtractionChange error:", err);
-                    }
-                  }}
+                  onExtractionChange={refreshLoadout}
                 /></ErrorBoundary>
               </motion.div>
             )}
 
-            {activeTab === "STORAGE" && (
+            {!demoMode && activeTab === "STORAGE" && (
               <motion.div key="inv" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} className="max-w-7xl mx-auto">
                 <ErrorBoundary><Inventory
                   userId={user.id}
                   dispatch={dispatch}
-                  onEquipChange={async () => {
-                    const { getUserInventory } = await import("@/lib/services/inventoryService");
-                    const invItems = await getUserInventory(user.id);
-                    // Compute total bonus per stat from equipped items
-                    const STAT_KEYS = ["strength","vitality","agility","intelligence","perception","sense"] as const;
-                    const bonuses: Record<string, number> = {};
-                    for (const invItem of invItems) {
-                      if (!invItem.equipped || !invItem.items?.effects) continue;
-                      for (const [key, val] of Object.entries(invItem.items.effects)) {
-                        if (STAT_KEYS.includes(key as any) && typeof val === "number") {
-                          bonuses[key] = (bonuses[key] ?? 0) + val;
-                        }
-                      }
-                    }
-                    // Re-derive base stats from user.stats (stats without item bonuses)
-                    // We patch state.stats directly — base values stored in state.user.stats
-                    const base = state.user.stats;
-                    if (!base) return;
-                    dispatch({
-                      type: "SET_DATA",
-                      payload: {
-                        stats: {
-                          ...stats,
-                          strength:     (base.strength     ?? 10) + (bonuses.strength     ?? 0),
-                          vitality:     (base.vitality     ?? 10) + (bonuses.vitality     ?? 0),
-                          agility:      (base.agility      ?? 10) + (bonuses.agility      ?? 0),
-                          intelligence: (base.intelligence ?? 10) + (bonuses.intelligence ?? 0),
-                          perception:   (base.perception   ?? 10) + (bonuses.perception   ?? 0),
-                          sense:        (base.sense        ?? 10) + (bonuses.sense        ?? 0),
-                        },
-                      },
-                    });
-                  }}
+                  onEquipChange={refreshLoadout}
                 /></ErrorBoundary>
               </motion.div>
             )}
 
-            {activeTab === "GATES" && (
+            {!demoMode && activeTab === "GATES" && (
               <motion.div key="gates" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} className="max-w-7xl mx-auto">
                 <ErrorBoundary><DungeonGate isOpen={true} onEnter={() => setShowWorkout(true)} /></ErrorBoundary>
               </motion.div>
             )}
 
-            {activeTab === "ARENA" && (
+            {!demoMode && activeTab === "ARENA" && (
               <motion.div key="arena" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-4xl mx-auto py-20">
                 {arenaJustUnlocked && (
                   <motion.div
@@ -841,7 +788,7 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
                 )}
               </motion.div>
             )}
-            {activeTab === "GUILD" && (
+            {!demoMode && activeTab === "GUILD" && (
               <motion.div key="guild" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-4xl mx-auto">
                 <ErrorBoundary><GuildHall state={state} /></ErrorBoundary>
               </motion.div>
@@ -856,11 +803,11 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
             <Profile
               state={state}
               onClose={() => setShowProfile(false)}
-              onTrialStart={() => { setShowProfile(false); setShowTrial(true); }}
+              onTrialStart={() => { if (demoMode) { window.location.href = "/"; return; } setShowProfile(false); setShowTrial(true); }}
             />
           </ErrorBoundary>
         )}
-        {showQuestBoard && <ErrorBoundary><QuestBoard state={state} dispatch={dispatch} onClose={() => setShowQuestBoard(false)} /></ErrorBoundary>}
+        {showQuestBoard && <ErrorBoundary><QuestBoard state={state} dispatch={dispatch} demoMode={demoMode} onTrain={quest => { setShowQuestBoard(false); startMission(quest); }} onClose={() => setShowQuestBoard(false)} /></ErrorBoundary>}
         {showWorkout && (
           <ErrorBoundary>
             <WorkoutEngine
@@ -868,6 +815,8 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
               dispatch={dispatch}
               onClose={() => setShowWorkout(false)}
               onChapterUnlocked={handleChapterUnlocked}
+              demoMode={demoMode}
+              initialQuest={workoutQuest}
             />
           </ErrorBoundary>
         )}
@@ -917,8 +866,8 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
             />
           </ErrorBoundary>
         )}
-        {showSettings && <ErrorBoundary><Settings state={state} dispatch={dispatch} onClose={() => setShowSettings(false)} /></ErrorBoundary>}
-        {showLeaderboard && <ErrorBoundary><Leaderboard state={state} onClose={() => setShowLeaderboard(false)} /></ErrorBoundary>}
+        {showSettings && !demoMode && <ErrorBoundary><Settings state={state} dispatch={dispatch} onClose={() => setShowSettings(false)} /></ErrorBoundary>}
+        {showLeaderboard && !demoMode && <ErrorBoundary><Leaderboard state={state} onClose={() => setShowLeaderboard(false)} /></ErrorBoundary>}
         {showAchievements && (
           <motion.div
             key="achievements"
@@ -949,6 +898,8 @@ export default function Dashboard({ state, dispatch }: DashboardProps) {
         {MOBILE_TABS.map(tab => (
           <button
             key={tab.id}
+            aria-label={`${tab.label.toLowerCase()} tab`}
+            aria-current={activeTab === tab.id ? "page" : undefined}
             onClick={() => {
               setActiveTab(tab.id as "STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA");
               systemAudio?.playClick();

@@ -1,52 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseServer as supabase } from "@/lib/supabase-server";
-
-// Copy-don't-import pattern (Phase 3 principle) — self-contained
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  return null;
-}
+import { getUserId } from "@/lib/api-auth";
+import { supabaseServer } from "@/lib/supabase-server";
 
 export async function POST(req: NextRequest) {
-  const userId = getUserId(req);
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const userId = await getUserId(req);
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  if (typeof body?.bossId !== "string" || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(body.bossId)) {
+    return NextResponse.json({ error: "Invalid boss ID" }, { status: 400 });
   }
-
-  // Read current token count and chapters_unlocked (Supabase v2 has no raw() — must read-then-write)
-  const { data: userRow, error: readErr } = await supabase
-    .from("users")
-    .select("extraction_tokens, chapters_unlocked")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (readErr || !userRow) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+  const { data, error } = await supabaseServer.rpc("claim_boss_reward", { p_user_id: userId, p_boss_id: body.bossId });
+  if (error) {
+    const status = error.code === "P0002" ? 404 : error.code === "22023" ? 400 : 500;
+    return NextResponse.json({ error: status === 500 ? "Could not claim boss reward" : error.message }, { status });
   }
-
-  const currentTokens = userRow.extraction_tokens ?? 0;
-  const currentChapters = userRow.chapters_unlocked ?? 1;
-  const newChapters = Math.min(currentChapters + 1, 4);
-  const chapterUnlocked = newChapters > currentChapters;
-
-  const { error: updateErr } = await supabase
-    .from("users")
-    .update({
-      extraction_tokens: currentTokens + 1,
-      chapters_unlocked: newChapters,
-    })
-    .eq("id", userId);
-
-  if (updateErr) {
-    console.error("[boss/complete] Token grant error:", updateErr);
-    return NextResponse.json({ error: "DB error" }, { status: 500 });
-  }
-
-  return NextResponse.json({
-    success: true,
-    extraction_tokens: currentTokens + 1,
-    chapters_unlocked: newChapters,
-    chapter_newly_unlocked: chapterUnlocked,
-  });
+  return NextResponse.json(data);
 }

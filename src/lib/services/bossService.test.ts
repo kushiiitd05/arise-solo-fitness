@@ -8,13 +8,11 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-// Mock xpService (currently imported by bossService — will be removed in GREEN phase)
-vi.mock("@/lib/services/xpService", () => ({
-  awardXp: vi.fn(),
-}));
+// Authenticated API calls carry a signed access token.
+vi.mock("@/lib/api-client", () => ({ getAuthHeaders: vi.fn().mockResolvedValue({ Authorization: "Bearer signed-access-token", "Content-Type": "application/json" }) }));
 
 // Mock fetch globally
-const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ chapter_newly_unlocked: true, chapters_unlocked: 2 }) });
 vi.stubGlobal("fetch", fetchMock);
 
 // Import after mocks are set up
@@ -34,16 +32,15 @@ describe("BOSS_RANK_XP", () => {
 describe("awardRaidReward", () => {
   beforeEach(() => fetchMock.mockClear());
 
-  it("POSTs to /api/xp/award with correct body", async () => {
-    await awardRaidReward("user-123", 1_000);
+  it("claims the specific cleared boss once, leaving XP computation to the server", async () => {
+    await awardRaidReward("user-123", 1_000, "cleared-boss-id");
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, opts] = fetchMock.mock.calls[0];
-    expect(url).toBe("/api/xp/award");
+    expect(url).toBe("/api/boss/complete");
+    expect(opts.headers.Authorization).toBe("Bearer signed-access-token");
     expect(opts.method).toBe("POST");
     const body = JSON.parse(opts.body);
-    expect(body.userId).toBe("user-123");
-    expect(body.amount).toBe(1_000);
-    expect(body.reason).toBe("boss_kill");
+    expect(body).toEqual({ bossId: "cleared-boss-id" });
   });
 
   it("does nothing for local-user", async () => {

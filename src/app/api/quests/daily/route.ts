@@ -1,3 +1,4 @@
+import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import { generateDynamicDailyQuests } from "@/lib/game/questEngine";
@@ -6,14 +7,10 @@ function today() {
   return new Date().toISOString().split("T")[0];
 }
 
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  return null;
-}
+
 
 export async function GET(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const date = today();
@@ -25,18 +22,15 @@ export async function GET(req: NextRequest) {
     .eq("quest_date", date)
     .maybeSingle();
 
-  if (error || !data) {
-    return NextResponse.json({ quests: [], generated: false });
-  }
+  if (error) return NextResponse.json({ error: "Could not load daily quests" }, { status: 500 });
+  if (!data) return NextResponse.json({ quests: [], generated: false });
 
-  return NextResponse.json({ quests: data.quests, allCompleted: data.all_completed });
+  return NextResponse.json({ quests: data.quests, allCompleted: data.all_completed, rowId: data.id });
 }
 
 export async function POST(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const body = await req.json().catch(() => null);
 
   const date = today();
 
@@ -48,6 +42,7 @@ export async function POST(req: NextRequest) {
     .eq("quest_date", date)
     .maybeSingle();
 
+  if (existing.error) return NextResponse.json({ error: "Could not load daily quests" }, { status: 500 });
   if (existing.data) {
     return NextResponse.json({ message: "Quests already generated", date });
   }
@@ -94,15 +89,15 @@ export async function POST(req: NextRequest) {
   // Generate dynamic quests
   const quests = generateDynamicDailyQuests(level, jobClass, date, historyRows, previousTypes);
 
-  const { data, error } = await supabase.from("daily_quests").insert({
+  const { data, error } = await supabase.from("daily_quests").upsert({
     user_id:          userId,
     quest_date:       date,
     quests,
     all_completed:    false,
     penalty_triggered: false,
-  }).select().maybeSingle();
+  }, { onConflict: "user_id,quest_date", ignoreDuplicates: true }).select().maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Could not generate daily quests" }, { status: 500 });
 
-  return NextResponse.json({ quests: data.quests, generated: true });
+  return NextResponse.json({ quests: data?.quests ?? [], generated: true });
 }

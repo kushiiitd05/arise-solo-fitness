@@ -1,3 +1,4 @@
+import { getAuthHeaders } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase";
 import { generateDailyQuestsForUser } from "@/lib/services/questService";
 import { seedStarterItems, grantStarterItemsToUser } from "@/lib/services/inventoryService";
@@ -17,23 +18,13 @@ export async function createUser(params: CreateUserParams) {
     return { success: false };
   }
 
-  // 1. Check if user already exists (read is fine with anon key)
-  const { data: existing } = await supabase
-    .from("users")
-    .select("id")
-    .eq("id", params.id)
-    .limit(1);
-
-  if (existing && existing.length > 0) {
-    console.log("[createUser] Hunter already exists in System registry.");
-    return { success: true };
-  }
-
+  // The auth trigger may have precreated a NONE-class profile. Always let the
+  // authenticated route finish onboarding without resetting earned progression.
   // 2. Create user via server route (uses service role key, bypasses RLS)
   try {
     const res = await fetch("/api/user", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await getAuthHeaders(),
       body: JSON.stringify({
         id: params.id,
         username: params.username,

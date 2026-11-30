@@ -12,6 +12,16 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated audit captures and one-off legacy UI patch scripts.
+    "test-results/**",
+    "playwright-report/**",
+    "brag-output*/**",
+    ".agent/**",
+    ".planning/**",
+    ".playwright-mcp/**",
+    "arise-audit.js",
+    "patchUI.js",
+    "patch_guard.js",
   ]),
 ]);
 

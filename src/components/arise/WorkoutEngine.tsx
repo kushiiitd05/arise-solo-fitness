@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, Camera, CameraOff, Zap, CheckCircle2, X, Loader2, RefreshCw, Target, Eye, HelpCircle } from "lucide-react";
 import { COLORS } from "@/lib/constants";
-import { GameState, calculateIntensityRank } from "@/lib/gameReducer";
+import { GameState, DailyQuest, calculateIntensityRank } from "@/lib/gameReducer";
+import { useGameDialog } from "./useGameDialog";
+import { questExerciseType } from "./missionProgress";
+import { loadUser } from "@/lib/services/userService";
 import { awardXp, logWorkout } from "@/lib/services/xpService";
 import { PostureGuard, EXERCISE_DB, Landmark } from "@/lib/vision/repCounter";
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
@@ -20,13 +23,17 @@ interface WorkoutEngineProps {
   dispatch: React.Dispatch<any>;
   onClose: () => void;
   onChapterUnlocked?: (newCount: number) => void;
+  demoMode?: boolean;
+  initialQuest?: DailyQuest;
 }
 
-export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnlocked }: WorkoutEngineProps) {
+export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnlocked, demoMode = false, initialQuest }: WorkoutEngineProps) {
+  const classArtwork: Record<string, string> = { FIGHTER: "jinwoo-portrait", ASSASSIN: "cha-haein", TANK: "baek-yoonho", MAGE: "choi-jongin", HEALER: "lee-joohee" };
+  const trainingArtwork = `/art/${classArtwork[state.user.jobClass] || "jinwoo-portrait"}.webp`;
   const userLevel = state.user.level;
   const userRank = state.user.rank;
   const jobClass = state.user.jobClass as any;
-  const mp = (state.user.stats as any)?.mana || 0;
+  const mp = Math.max(0, state.user.level * state.stats.intelligence - ((state.user.stats as any)?.manaSpent || 0));
   const userId = state.user.id ?? "";
 
   // AI DIFFICULTY SCALING
@@ -39,7 +46,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   const [reps, setReps] = useState(0);
   const [flawlessReps, setFlawlessReps] = useState(0);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [targetReps, setTargetReps] = useState(baseDifficulty);
+  const [targetReps, setTargetReps] = useState(initialQuest ? Math.max(1, Math.min(200, initialQuest.target - initialQuest.current)) : baseDifficulty);
   const [isRunning, setIsRunning] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [arEnabled, setArEnabled] = useState(false);
@@ -47,10 +54,17 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   const [xpEarned, setXpEarned] = useState(0);
   const [intensityRankStr, setIntensityRankStr] = useState("D");
   const [syncing, setSyncing] = useState(false);
+  const dialogRef = useGameDialog(onClose, !syncing);
   const [arLoading, setArLoading] = useState(false);
   const [loadingMissions, setLoadingMissions] = useState(true);
   const [workoutTagline, setWorkoutTagline] = useState<string | null>(null);
   const [guideExercise, setGuideExercise] = useState<Exercise | null>(null);
+  const completingRef = useRef(false);
+  const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
+  const [syncError, setSyncError] = useState("");
+  const [cameraError, setCameraError] = useState("");
+  const [missionError, setMissionError] = useState("");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
@@ -58,18 +72,43 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   const requestRef = useRef<number | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      landmarkerRef.current?.close();
+      if (requestRef.current) cancelAnimationFrame(requestRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     const fetchMissions = async () => {
       setLoadingMissions(true);
-      const missionSet = await generateAIOmission(jobClass, userRank);
+      const basics: Exercise[] = [
+        {id:"pushup",name:"Push-Ups",icon:"💪",type:"PUSHUP",muscle:"Chest / Triceps",xpPerRep:10,description:"Controlled bodyweight push-ups."},
+        {id:"squat",name:"Squats",icon:"🦵",type:"SQUAT",muscle:"Legs / Glutes",xpPerRep:12,description:"Controlled bodyweight squats."},
+        {id:"situp",name:"Sit-Ups",icon:"🔥",type:"SITUP",muscle:"Core",xpPerRep:15,description:"Controlled bodyweight sit-ups."},
+      ];
+      let generated = basics;
+      try {
+        generated = demoMode ? basics : await generateAIOmission(jobClass, userRank);
+      } catch {
+        if (mountedRef.current) setMissionError("Recommendations could not load. Choose a standard mission below.");
+      }
+      const type = initialQuest ? questExerciseType(initialQuest) : null;
+      const matching = type ? basics.find(exercise => exercise.type === type) : undefined;
+      const missionSet = matching && !generated.some(exercise => exercise.type === type) ? [matching, ...generated] : generated;
+      if (!mountedRef.current) return;
       setExercises(missionSet);
+      if (type) setSelectedExercise(missionSet.find(exercise => exercise.type === type) || null);
       setLoadingMissions(false);
     };
     fetchMissions();
-  }, [userRank, jobClass]);
+  }, [userRank, jobClass, demoMode, initialQuest]);
 
   // AI workout tagline — fires after missions finish loading to avoid simultaneous Ollama requests
   useEffect(() => {
-    if (loadingMissions) return;
+    if (demoMode || loadingMissions) return;
     const cacheKey = 'workout';
     if (aiCache.has(cacheKey)) {
       setWorkoutTagline(aiCache.get(cacheKey));
@@ -129,20 +168,22 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   // ── SPACEBAR = +1 REP ──────────────────────────────────
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.code === "Space" && phase === "active" && isRunning) {
+      if (e.code === "Space" && !e.repeat && phase === "active" && isRunning && !arEnabled && !(e.target instanceof HTMLElement && ["BUTTON", "INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName))) {
         e.preventDefault();
         systemAudio?.playClick();
         setReps(r => r + 1);
-        setFlawlessReps(r => r + 1);
+
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [phase, isRunning]);
+  }, [phase, isRunning, arEnabled]);
 
   const handleComplete = async () => {
-    if (!selectedExercise) return;
+    if (!selectedExercise || completingRef.current) return;
+    completingRef.current = true;
     setIsRunning(false);
+    setSyncError("");
     systemAudio?.playSuccess();
     
     if (videoRef.current?.srcObject) {
@@ -151,18 +192,27 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       videoRef.current.srcObject = null;
     }
 
-    const rankStr = calculateIntensityRank(reps, flawlessReps);
+    const rankStr = arEnabled ? calculateIntensityRank(reps, flawlessReps) : "B";
     setIntensityRankStr(rankStr);
     
     const intensityBonuses: Record<string, number> = { "S": 2.0, "A": 1.5, "B": 1.0, "C": 0.5, "D": 0.1 };
     const xpMultiplier = (1 + (userLevel * 0.05)) * rankMultiplier * (intensityBonuses[rankStr] || 1.0);
     const earned = Math.floor(reps * selectedExercise.xpPerRep * xpMultiplier);
     
-    setXpEarned(earned);
+    setXpEarned(0);
     setSyncing(true);
 
     try {
+      if (demoMode) {
+        dispatch({ type: "COMPLETE_WORKOUT", payload: { xpEarned: earned, exerciseName: selectedExercise.name, reps } });
+        state.dailyQuests.filter(quest => !quest.completed && questExerciseType(quest) === selectedExercise.type).forEach(quest => dispatch({type:"UPDATE_QUEST",payload:{questId:quest.id,increment:reps}}));
+        setXpEarned(earned);
+        return;
+      }
       const result = await awardXp(state.user.id, earned);
+      if (!result) throw new Error("The XP reward could not be saved. Check your connection before starting another workout.");
+      setXpEarned(earned);
+      let questXp = 0;
 
       // ── QUEST PROGRESS WRITE-BACK ──────────────────────
       // Map exercise type to quest type, update progress, and fire notifications
@@ -170,9 +220,9 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       if (questsData?.quests?.length) {
         const exType = (selectedExercise.type || "").toUpperCase();
         const questTypeMap: Record<string, string[]> = {
-          PUSHUP:  ["PUSHUPS"],
-          SQUAT:   ["SQUATS"],
-          SITUP:   ["SITUPS"],
+          PUSHUP:  ["PUSHUP"],
+          SQUAT:   ["SQUAT"],
+          SITUP:   ["SITUP"],
           RUNNING: ["RUNNING", "CARDIO"],
         };
         const matchKeys = questTypeMap[exType] || [];
@@ -181,7 +231,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
         let allCompleteNotified = false;
 
         for (const q of questsData.quests) {
-          if (!q.completed && matchKeys.some((k: string) => (q.type || q.name || "").toUpperCase().includes(k))) {
+          if (!q.completed && questExerciseType(q) === exType) {
             const newVal = Math.min(q.target, (q.current || 0) + reps);
             const { data: { session } } = await supabase.auth.getSession();
             const res = await fetch("/api/quests/update", {
@@ -193,7 +243,9 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
               body: JSON.stringify({ questId: q.id, newCurrent: newVal }),
             });
             const result = await res.json().catch(() => null);
-            if (result?.success) {
+            if (res.ok && result?.success) {
+              dispatch({type:"SET_DAILY_QUESTS",payload:result.quests});
+              questXp += Number(result.xpEarned) || 0;
               // Per-quest completion: was incomplete before call, now complete
               const updatedQuest = (result.quests as any[])?.find((rq: any) => rq.id === q.id);
               if (updatedQuest?.completed) {
@@ -202,7 +254,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                   payload: {
                     type: "QUEST",
                     title: `${q.name} COMPLETE`,
-                    body: `+${q.xp_reward ?? 0} XP Earned`,
+                    body: "Goal reached. Clear all daily quests to claim the daily reward.",
                     icon: "✅",
                   },
                 });
@@ -230,7 +282,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       }
       // ──────────────────────────────────────────────────────
 
-      await logWorkout({
+      const workoutLogged = await logWorkout({
         userId: state.user.id,
         exerciseName: selectedExercise.name,
         sets: 1,
@@ -241,8 +293,27 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       });
 
       dispatch({ type: "COMPLETE_WORKOUT", payload: { xpEarned: earned, exerciseName: selectedExercise.name, reps, flawlessReps, intensityRank: rankStr } });
+      // Quest rewards may also level the hunter up. Reconcile the cloud totals
+      // after every reward instead of showing a second locally computed XP balance.
+      const saved = await loadUser(state.user.id);
+      if (saved.user && saved.stats) {
+        dispatch({ type: "SET_USER", payload: {
+          level: saved.user.level, currentXp: saved.user.current_xp,
+          xpToNextLevel: Math.floor(1000 * Math.pow(saved.user.level, 1.35)),
+          rank: saved.user.hunter_rank, title: saved.user.title,
+          stats: { ...state.stats,
+            availablePoints: saved.stats.available_stat_points,
+            totalXpEarned: saved.stats.total_xp_earned,
+            totalWorkouts: Math.max(state.stats.totalWorkouts + 1, saved.stats.total_workouts_completed ?? saved.stats.total_workouts ?? 0),
+            intensityRanks: { ...state.stats.intensityRanks, [selectedExercise.name]: rankStr },
+          },
+        } });
+      }
+      setXpEarned(earned + questXp);
+      if (!workoutLogged) setSyncError("XP was saved, but workout history could not be recorded. Please check your connection.");
     } catch (err) {
       console.error("[WorkoutEngine] Sync failed:", err);
+      setSyncError(err instanceof Error ? err.message : "Progress could not be saved. Check your connection.");
     } finally {
       setSyncing(false);
       setPhase("complete");
@@ -251,6 +322,8 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
 
   const startWorkout = async () => {
     if (!selectedExercise) return;
+    completingRef.current = false;
+    setSyncError("");
     systemAudio?.playDungeon();
     setPhase("active");
     setReps(0);
@@ -261,31 +334,45 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
     counterRef.current = new PostureGuard(mechanics);
   };
 
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    landmarkerRef.current?.close();
+    landmarkerRef.current = null;
+  };
+
+  useEffect(() => {
+    if (arEnabled && videoRef.current && streamRef.current) videoRef.current.srcObject = streamRef.current;
+  }, [arEnabled]);
+
   const toggleAR = async () => {
+    if (arLoading) return;
     systemAudio?.playClick();
-    if (!arEnabled) {
-      setArLoading(true);
-      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm");
+    if (arEnabled) {
+      stopCamera();
+      setArEnabled(false);
+      setGhostVision(false);
+      return;
+    }
+    setArLoading(true);
+    setCameraError("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access requires HTTPS or localhost. You can continue with manual reps.");
+      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm");
       landmarkerRef.current = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: "GPU" },
         runningMode: "VIDEO", numPoses: 1
       });
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-        if (videoRef.current) videoRef.current.srcObject = stream;
-        setArEnabled(true);
-      } catch (err) {
-        console.error("Camera access denied:", err);
-      } finally {
-        setArLoading(false);
-      }
-    } else {
-      if (videoRef.current?.srcObject) {
-        (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop());
-        videoRef.current.srcObject = null;
-      }
-      setArEnabled(false);
-      setGhostVision(false);
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      if (!mountedRef.current) { stream.getTracks().forEach(track => track.stop()); stopCamera(); return; }
+      streamRef.current = stream;
+      setArEnabled(true);
+    } catch (error) {
+      stopCamera();
+      if (mountedRef.current) setCameraError(error instanceof Error ? `${error.message} Continue with manual reps.` : "Camera unavailable. Continue with manual reps.");
+    } finally {
+      if (mountedRef.current) setArLoading(false);
     }
   };
 
@@ -309,10 +396,11 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   const rankColor = rankColorMap[intensityRankStr] || "#06B6D4";
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95 backdrop-blur-xl font-exo">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Workout mission" className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/95 backdrop-blur-xl font-exo">
+        <div className="training-artwork" aria-hidden="true" style={{ backgroundImage: `url('${trainingArtwork}')` }} />
       <motion.div
         initial={{ scale: 0.9, y: 30 }} animate={{ scale: 1, y: 0 }}
-        className="w-full relative overflow-hidden"
+        className="w-full relative overflow-y-auto max-h-[calc(100dvh-2rem)]"
         style={{
           maxWidth: "28rem",
           background: "rgba(8,5,20,0.95)",
@@ -334,10 +422,11 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
               SYSTEM RANK: {userRank} CLASS
             </div>
             <h2 className="text-xl font-orbitron font-black text-white tracking-tight uppercase" style={{ textShadow: "0 0 20px rgba(6,182,212,0.4)" }}>
-              {phase === "select" ? "SELECT MISSION" : phase === "active" ? "MISSION IN PROGRESS" : "MISSION SUCCESS"}
+              {phase === "select" ? "SELECT MISSION" : phase === "active" ? "MISSION IN PROGRESS" : syncError ? "SYNC INCOMPLETE" : "MISSION COMPLETE"}
             </h2>
           </div>
           <button
+            aria-label="Close workout" disabled={syncing}
             onClick={() => { systemAudio?.playClick(); onClose(); }}
             className="text-slate-500 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-xl"
           >
@@ -352,7 +441,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
               <div className="flex justify-between items-center mb-4">
                 <div className="font-mono text-[9px] text-slate-500 uppercase tracking-widest flex items-center gap-2">
                   <RefreshCw size={12} className={loadingMissions ? "animate-spin" : ""} style={{ color: loadingMissions ? "#06B6D4" : undefined }} />
-                  {loadingMissions ? "Generating AI Recommendations..." : "Available Dungeon Missions"}
+                  {loadingMissions ? (demoMode ? "Preparing training missions…" : "Generating AI Recommendations...") : "Available Dungeon Missions"}
                 </div>
                 <div
                   className="font-mono text-[10px] font-black px-2 py-0.5 rounded"
@@ -362,6 +451,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                 </div>
               </div>
 
+              {missionError && <p role="alert" className="mb-4 text-xs leading-relaxed text-amber-200">{missionError}</p>}
               {workoutTagline && !loadingMissions && (
                 <div className="mb-4 font-mono text-[10px] italic text-center px-4" style={{ color: "rgba(6,182,212,0.7)" }}>
                   <TypingText text={workoutTagline} speedMs={28} />
@@ -375,9 +465,10 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                     <div
                       key={ex.id}
                       role="button"
+                      aria-pressed={isSelected}
                       tabIndex={0}
                       onClick={() => { systemAudio?.playClick(); setSelectedExercise(ex); }}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { systemAudio?.playClick(); setSelectedExercise(ex); } }}
+                      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); systemAudio?.playClick(); setSelectedExercise(ex); } }}
                       className="flex items-center gap-4 p-4 text-left transition-all relative overflow-hidden group cursor-pointer"
                       style={{
                         background: isSelected ? "rgba(6,182,212,0.08)" : "rgba(255,255,255,0.02)",
@@ -407,7 +498,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                         onClick={(e) => {
                           e.stopPropagation();
                           systemAudio?.playClick();
-                          setGuideExercise(ex);
+                          if (!demoMode) setGuideExercise(ex);
                         }}
                         className="absolute top-2 right-2 p-2 opacity-40 hover:opacity-100 transition-opacity z-20 rounded-lg hover:bg-white/5"
                         style={{ color: "#06B6D4" }}
@@ -439,7 +530,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                   </span>
                 </div>
                 <input
-                  type="range" min={5} max={200} step={5} value={targetReps}
+                  aria-label="Target repetitions" type="range" min={1} max={200} step={1} value={targetReps}
                   onChange={e => { systemAudio?.playClick(); setTargetReps(+e.target.value); }}
                   className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
                   style={{ accentColor: "#7C3AED", background: "rgba(255,255,255,0.08)" }}
@@ -513,7 +604,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                       border: `1px solid ${warnings.length > 0 ? "rgba(239,68,68,0.3)" : "rgba(16,185,129,0.3)"}`,
                     }}
                   >
-                    {warnings.length > 0 ? "⚠ POSTURE WARN" : "✓ PERFECT FORM"}
+                    {!arEnabled ? "MANUAL REP LOG" : warnings.length > 0 ? "⚠ POSTURE WARN" : "CAMERA TRACKING"}
                   </div>
                 </div>
               </div>
@@ -589,8 +680,8 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                   {isRunning ? "PAUSE" : "RESUME"}
                 </button>
                 <button
-                  onClick={() => { systemAudio?.playClick(); setReps(r => r + 1); setFlawlessReps(r => r + 1); }}
-                  disabled={!isRunning}
+                  onClick={() => { systemAudio?.playClick(); setReps(r => Math.min(targetReps, r + 1)); }}
+                  disabled={!isRunning || arEnabled || syncing}
                   className="flex-1 py-4 rounded-xl font-orbitron font-black text-xs tracking-[0.3em] disabled:opacity-40 transition-all active:scale-95 relative overflow-hidden group"
                   style={{
                     background: "linear-gradient(135deg, #06B6D4, #38BDF8)",
@@ -608,7 +699,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
               <div className="flex items-center justify-center gap-3 mt-3">
                 <button
                   onClick={toggleAR}
-                  disabled={arLoading}
+                  disabled={arLoading || syncing || demoMode}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-[9px] font-black tracking-[0.3em] uppercase transition-all"
                   style={{
                     color: arEnabled ? "#10B981" : "#94A3B8",
@@ -620,11 +711,13 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                     ? <><Loader2 size={12} className="animate-spin" /> LOADING AR</>
                     : arEnabled
                     ? <><Camera size={12} /> AR ACTIVE</>
-                    : <><CameraOff size={12} /> ENABLE AR</>
+                    : <><CameraOff size={12} /> {demoMode ? "MANUAL DEMO MODE" : "ENABLE AR"}</>
                   }
                 </button>
               </div>
-              <div className="font-mono text-[8px] text-slate-700 text-center tracking-widest uppercase mt-2">
+              {cameraError && <p role="alert" className="mt-3 text-xs text-amber-200 leading-relaxed">{cameraError}</p>}
+              {syncing && <p role="status" className="mt-3 text-xs text-cyan-200">Saving your workout…</p>}
+              <div className="font-mono text-[10px] text-slate-400 text-center tracking-wider uppercase mt-3">
                 SPACE BAR = +1 REP · TAP BUTTON ABOVE
               </div>
             </motion.div>
@@ -650,7 +743,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                 className="font-orbitron font-black text-2xl mb-1 tracking-tight uppercase"
                 style={{ color: "#06B6D4", textShadow: "0 0 30px rgba(6,182,212,0.6)" }}
               >
-                MISSION CLEARED
+                {syncError ? "WORKOUT FINISHED" : "MISSION CLEARED"}
               </h2>
               <div
                 className="font-mono text-[10px] font-bold tracking-[0.2em] mb-6 px-4 py-1.5 inline-block rounded"
@@ -661,9 +754,11 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                   boxShadow: `0 0 12px ${rankColor}30`,
                 }}
               >
-                INTENSITY RANK: [ {intensityRankStr} ]
+                {arEnabled ? `INTENSITY RANK: [ ${intensityRankStr} ]` : "MANUAL WORKOUT · SELF-REPORTED"}
               </div>
 
+              {syncError && <p role="alert" className="text-sm leading-relaxed text-amber-200 mb-5">{syncError}</p>}
+              {demoMode && <p className="text-xs text-slate-400 mb-5">Demo progress is stored on this device.</p>}
               <div className="grid grid-cols-3 gap-3 mb-8">
                 {[
                   { label: "REPS", value: reps, color: "#06B6D4" },
@@ -702,7 +797,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                 }}
               >
                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                <span className="relative z-10 uppercase">[ Extract Rewards ]</span>
+                <span className="relative z-10 uppercase">Return to hunter status</span>
               </button>
             </motion.div>
           )}
@@ -711,7 +806,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
 
       {/* Exercise Guide Modal */}
       <AnimatePresence>
-        {guideExercise && (
+        {guideExercise && !demoMode && (
           <ExerciseGuideModal
             exercise={{
               id: guideExercise.id,

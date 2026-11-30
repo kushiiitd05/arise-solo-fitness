@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Zap, Shield, Loader2, PlayCircle, PlusSquare, X, Ghost, Info, Sword } from "lucide-react";
 import { getUserShadows, UserShadow } from "@/lib/services/shadowService";
+import { ShadowPortrait } from "./ShadowPortrait";
 import { SHADOWS_DB } from "@/lib/game/shadowSystem";
 import { systemAudio } from "@/lib/audio";
 import { clsx, type ClassValue } from "clsx";
@@ -204,11 +205,11 @@ export default function ShadowArmy({
                           )}
                         >
                           <div className="absolute top-0 right-0 p-4 opacity-5 text-6xl pointer-events-none group-hover:opacity-10 transition-opacity font-system">
-                            {shadow.image}
+                            {<ShadowPortrait name={shadow.name} />}
                           </div>
                           <div className="flex items-center gap-6 mb-6 relative z-10">
                             <div className="text-6xl filter drop-shadow-[0_0_25px_rgba(124,58,237,0.5)] group-hover:drop-shadow-[0_0_40px_rgba(124,58,237,0.9)] group-hover:scale-110 transition-all duration-500">
-                              {shadow.image}
+                              {<ShadowPortrait name={shadow.name} />}
                             </div>
                             <div>
                               <h4 className="font-title font-black text-lg text-[#E2E8F0] tracking-widest uppercase italic">{shadow.name}</h4>
@@ -275,7 +276,7 @@ export default function ShadowArmy({
                         <div className="w-40 h-40 relative flex items-center justify-center group">
                            <div className="absolute inset-0 bg-[#7C3AED]/10 rounded-full blur-3xl group-hover:bg-[#7C3AED]/25 transition-all duration-700" style={{ animation: 'pulse 3s ease-in-out infinite' }} />
                            <div className="text-9xl filter drop-shadow-[0_0_50px_rgba(124,58,237,0.8)] group-hover:drop-shadow-[0_0_80px_rgba(124,58,237,1)] z-10 scale-110 transition-all duration-700">
-                              {SHADOWS_DB.find(s => s.id === selectedShadow.shadow_id)?.image}
+                              {<ShadowPortrait name={SHADOWS_DB.find(s => s.id === selectedShadow.shadow_id)?.name} />}
                            </div>
                         </div>
                      </div>

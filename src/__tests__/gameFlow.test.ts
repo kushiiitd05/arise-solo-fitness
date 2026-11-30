@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // --- Shared mock state ---
 const mockFrom = vi.fn();
+const mockRpc = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
-  supabaseServer: { from: mockFrom },
+  supabaseServer: { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "verified-hunter" } }, error: null }) }, from: mockFrom, rpc: mockRpc },
 }));
 
 // Mock xpEngine for deterministic XP thresholds
@@ -23,6 +24,12 @@ vi.mock("@/lib/game/questEngine", () => ({
 global.fetch = vi.fn().mockResolvedValue({
   ok: true,
   json: async () => ({ success: true }),
+});
+
+beforeEach(() => {
+  mockRpc.mockImplementation((name: string) => Promise.resolve({ data: name === "award_workout_xp"
+    ? { success: true, amountAwarded: 100, newXp: 100, newLevel: 1 }
+    : { success: true, newRank: "D", xpBonus: 1000, statPoints: 5 }, error: null }));
 });
 
 function makeBearer(userId = "test-uuid") {
@@ -84,7 +91,7 @@ describe("Game flow — Leg 2: POST /api/xp/award increments XP", () => {
     const { POST } = await import("@/app/api/xp/award/route");
     const req = new Request("http://localhost/api/xp/award", {
       method: "POST",
-      body: JSON.stringify({ amount: 100, reason: "quest_complete" }),
+      body: JSON.stringify({ amount: 100, requestId: "00000000-0000-4000-8000-000000000010" }),
       headers: { "Content-Type": "application/json", ...makeBearer() },
     });
     const res = await POST(req as any);
@@ -121,7 +128,7 @@ describe("Game flow — Leg 3: POST /api/rank/advance promotes hunter rank", () 
     const { POST } = await import("@/app/api/rank/advance/route");
     const req = new Request("http://localhost/api/rank/advance", {
       method: "POST",
-      body: JSON.stringify({ trialPassed: true }),
+      body: JSON.stringify({ trialPassed: true, expectedRank: "E" }),
       headers: { "Content-Type": "application/json", ...makeBearer() },
     });
     const res = await POST(req as any);

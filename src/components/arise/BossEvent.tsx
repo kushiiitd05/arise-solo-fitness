@@ -335,7 +335,7 @@ export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEv
       const xpForKill = BOSS_RANK_XP[bossTemplate?.rank ?? ""] ?? 500;
       setRaidXp(xpForKill);
       setShowVictory(true);
-      const rewardResult = await awardRaidReward(userId, xpForKill);
+      const rewardResult = await awardRaidReward(userId, xpForKill, boss.id);
       if (rewardResult?.chapter_newly_unlocked && onChapterUnlocked) {
         onChapterUnlocked(rewardResult.chapters_unlocked);
       }

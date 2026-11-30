@@ -1,6 +1,6 @@
 import { COLORS, RANKS, RANK_COLORS } from "./constants";
 import { calculateModifiedStats } from "./game/shadowSystem";
-import { rankFromLevelAndXp } from "@/lib/game/xpEngine";
+import { calculateWorkoutXp as workoutXp } from "@/lib/game/xpEngine";
 
 // ────────────────────────────────────────────
 // TYPES
@@ -112,10 +112,7 @@ export const calculateWorkoutXp = (params: {
   reps: number; sets: number; difficultyMultiplier: number;
   streakDays: number; arVerified: boolean;
 }): number => {
-  const base = params.reps * params.sets * params.difficultyMultiplier;
-  const streakBonus = Math.min(1 + params.streakDays * 0.02, 2.0);
-  const arBonus = params.arVerified ? 1.5 : 1.0;
-  return Math.floor(base * streakBonus * arBonus);
+  return workoutXp(params);
 };
 
 // ────────────────────────────────────────────
@@ -165,10 +162,10 @@ export const initialState: GameState = {
   inventory: [],
   shadows: [],
   chapters: [
-    { id: "1", title: "The Awakening",      unlocked: true,  rarity: "COMMON",    externalUrl: "https://www.webtoons.com/en/action/solo-leveling/list?title_no=3162" },
-    { id: "2", title: "The Double Dungeon", unlocked: false, rarity: "RARE",      externalUrl: "https://www.webtoons.com/en/action/solo-leveling/list?title_no=3162" },
-    { id: "3", title: "Rebirth",            unlocked: false, rarity: "EPIC",      externalUrl: "https://www.webtoons.com/en/action/solo-leveling/list?title_no=3162" },
-    { id: "4", title: "Shadow Extraction",  unlocked: false, rarity: "LEGENDARY", externalUrl: "https://www.webtoons.com/en/action/solo-leveling/list?title_no=3162" },
+    { id: "1", title: "The Awakening",      unlocked: true,  rarity: "COMMON",    externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
+    { id: "2", title: "The Double Dungeon", unlocked: false, rarity: "RARE",      externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
+    { id: "3", title: "Rebirth",            unlocked: false, rarity: "EPIC",      externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
+    { id: "4", title: "Shadow Extraction",  unlocked: false, rarity: "LEGENDARY", externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
   ],
   activeChapterId: null,
   achievements: [],
@@ -225,10 +222,14 @@ export function gameReducer(state: GameState, action: Action): GameState {
       };
     }
 
-    case "SET_DATA":
-      return { ...state, ...action.payload, user: action.payload.user ? { ...state.user, ...action.payload.user } : state.user, stats: action.payload.stats ? { ...state.stats, ...action.payload.stats } : state.stats };
-    case "SET_USER":
-      return { ...state, user: { ...state.user, ...action.payload } };
+    case "SET_DATA": {
+      const stats = { ...state.user.stats, ...(action.payload.user?.stats ?? {}), ...(action.payload.stats ?? {}) };
+      return { ...state, ...action.payload, user: { ...state.user, ...action.payload.user, stats }, stats };
+    }
+    case "SET_USER": {
+      const stats = { ...state.user.stats, ...(action.payload.stats ?? {}) };
+      return { ...state, user: { ...state.user, ...action.payload, stats }, stats };
+    }
 
     case "SET_DAILY_QUESTS": {
       const mapped = (action.payload || []).map((q: any) => ({
@@ -247,12 +248,14 @@ export function gameReducer(state: GameState, action: Action): GameState {
     case "ADD_XP":
     case "COMPLETE_WORKOUT": {
       const xpAmount = action.type === "COMPLETE_WORKOUT" ? action.payload.xpEarned : action.payload;
+      if (!Number.isSafeInteger(xpAmount) || xpAmount <= 0 || xpAmount > 100_000) return state;
       let xp = state.user.currentXp + xpAmount;
       let level = state.user.level;
       let statPointsToAward = 0;
       while (xp >= xpForLevel(level)) { xp -= xpForLevel(level); level++; statPointsToAward += 3; }
       const totalXpAfter = state.user.stats.totalXpEarned + xpAmount;
-      const rank = rankFromLevelAndXp(level, totalXpAfter);
+      // XP establishes eligibility. Only a successful rank trial changes the saved rank.
+      const rank = state.user.rank;
       const rankChanged = rank !== state.user.rank;
       const newStats: UserStats = {
         ...state.user.stats,
@@ -284,15 +287,17 @@ export function gameReducer(state: GameState, action: Action): GameState {
     }
 
     case "UPDATE_QUEST": {
+      if (!Number.isFinite(action.payload.increment) || action.payload.increment < 0) return state;
       const updatedQuests = state.dailyQuests.map(q => {
-        if (q.id !== action.payload.questId) return q;
+        if (q.id !== action.payload.questId || q.completed) return q;
         const newCurrent = Math.min(q.current + action.payload.increment, q.target);
         return { ...q, current: newCurrent, completed: newCurrent >= q.target };
       });
-      const allDone = updatedQuests.every(q => q.completed);
+      const allDone = updatedQuests.length > 0 && updatedQuests.every(q => q.completed);
       const wasAllDone = state.dailyQuests.every(q => q.completed);
-      const bonus = (allDone && !wasAllDone) ? 500 : 0;
-      return { ...state, dailyQuests: updatedQuests, ...(bonus > 0 ? { user: { ...state.user, currentXp: state.user.currentXp + bonus } } : {}) };
+      const bonus = (allDone && !wasAllDone) ? updatedQuests.reduce((sum, quest) => sum + Math.max(0, quest.xp || 0), 0) : 0;
+      const next = { ...state, dailyQuests: updatedQuests };
+      return bonus > 0 ? gameReducer(next, { type: "ADD_XP", payload: bonus }) : next;
     }
 
     case "ALLOCATE_STAT": {
