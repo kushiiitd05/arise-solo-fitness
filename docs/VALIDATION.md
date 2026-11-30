@@ -1,6 +1,6 @@
 # Delivery checks
 
-Verified on 1 December 2026.
+Verified on 1 December 2026. CI pins Ubuntu 24.04 because Playwright 1.58 does not support the newer Ubuntu 26.04 runner image.
 
 | Check | Result |
 | --- | --- |
