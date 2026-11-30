@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { xpForLevel, rankAtLevel, titleForRank } from "@/lib/gameReducer";
+import { getAuthHeaders } from "@/lib/api-client";
 
 export interface LevelUpResult {
   levelsGained: number;
@@ -12,68 +12,20 @@ export interface LevelUpResult {
   newXp: number;
 }
 
-/** Award XP to a user in Supabase */
-export async function awardXp(userId: string, xpAmount: number): Promise<LevelUpResult | null> {
-  if (!userId || userId === "local-user") return null;
-  
-  const { data: rows, error } = await supabase
-    .from("users")
-    .select("level, current_xp, hunter_rank")
-    .eq("id", userId)
-    .limit(1);
-
-  const user = rows && rows.length > 0 ? rows[0] : null;
-  if (error || !user) return null;
-
-  let xp = (user.current_xp || 0) + xpAmount;
-  let level = user.level || 1;
-  const prevLevel = level;
-  const prevRank = user.hunter_rank || "E";
-  let statPointsToAward = 0;
-
-  while (xp >= xpForLevel(level)) {
-    xp -= xpForLevel(level);
-    level++;
-    statPointsToAward += 3;
-  }
-
-  const newRank = rankAtLevel(level);
-  const rankPromoted = newRank !== prevRank;
-
-  const { error: updateError } = await supabase.from("users").update({
-    current_xp: xp,
-    level,
-    hunter_rank: newRank,
-    title: titleForRank(newRank),
-  }).eq("id", userId);
-
-  if (updateError) return null;
-
-  if (statPointsToAward > 0) {
-    const { data: statRow } = await supabase
-      .from("user_stats")
-      .select("available_stat_points")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (statRow !== null) {
-      await supabase.from("user_stats").update({
-        available_stat_points: (statRow.available_stat_points ?? 0) + statPointsToAward,
-      }).eq("user_id", userId);
-    }
-  }
-
-  const { data: xpRow } = await supabase
-    .from("user_stats")
-    .select("total_xp_earned")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (xpRow !== null) {
-    await supabase.from("user_stats").update({
-      total_xp_earned: (xpRow.total_xp_earned ?? 0) + xpAmount,
-    }).eq("user_id", userId);
-  }
-
-  return { levelsGained: level - prevLevel, newLevel: level, prevLevel, newRank, prevRank, rankPromoted, statPointsAwarded: statPointsToAward, newXp: xp };
+/** Save a self-reported workout reward once through the authenticated transaction. */
+export async function awardXp(userId: string, xpAmount: number, requestId = crypto.randomUUID()): Promise<LevelUpResult | null> {
+  if (!userId || userId === "local-user" || !Number.isSafeInteger(xpAmount) || xpAmount <= 0 || xpAmount > 100_000) return null;
+  try {
+    const response = await fetch("/api/xp/award", {
+      method: "POST", headers: await getAuthHeaders(),
+      body: JSON.stringify({ amount: xpAmount, requestId }),
+    });
+    if (!response.ok) return null;
+    const result = await response.json();
+    return { levelsGained: result.levelsGained, newLevel: result.newLevel,
+      prevLevel: result.prevLevel, newRank: result.newRank, prevRank: result.prevRank,
+      rankPromoted: false, statPointsAwarded: result.statPointsAwarded, newXp: result.newXp };
+  } catch { return null; }
 }
 
 /** Log a completed workout to the DB */

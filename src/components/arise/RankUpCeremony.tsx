@@ -28,7 +28,7 @@ export default function RankUpCeremony({
       payload: {
         type: "SYSTEM",
         title: `RANK ADVANCED: ${oldRank} → ${newRank}`,
-        body: `+5 stat points and +${xpBonus.toLocaleString()} XP awarded.`,
+        body: `+${statPoints} stat points and +${xpBonus.toLocaleString()} XP awarded.`,
         icon: "⬆️",
       },
     });

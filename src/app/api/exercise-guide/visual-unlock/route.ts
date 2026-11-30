@@ -1,17 +1,13 @@
+import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 
-// Copy-don't-import per Phase 3 decision
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization") ?? "";
-  if (!auth.startsWith("Bearer ")) return null;
-  return auth.slice(7) || null;
-}
+
 
 const MANA_COST = 1;
 
 export async function POST(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let body: { exerciseId?: string };

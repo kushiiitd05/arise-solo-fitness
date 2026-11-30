@@ -1,3 +1,4 @@
+import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import { calculateRatingChange } from "@/lib/game/xpEngine";
@@ -12,22 +13,22 @@ import {
   type BattleExercise,
 } from "@/lib/game/battleEngine";
 
-// Copy-don't-import pattern (Phase 3 principle)
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  return null;
-}
+
 
 export async function POST(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const { exercise, repsSubmitted, opponentName, opponentRank } = body || {};
+  const { exercise, repsSubmitted, opponentName } = body || {};
 
   if (!exercise || repsSubmitted === undefined || repsSubmitted === null) {
     return NextResponse.json({ error: "Missing required fields: exercise, repsSubmitted" }, { status: 400 });
+  }
+
+  const validExercises = ["PUSH-UPS", "SQUATS", "SIT-UPS", "PLANKS"];
+  if (!validExercises.includes(exercise) || typeof repsSubmitted !== "number" || !Number.isFinite(repsSubmitted) || repsSubmitted < 0 || !Number.isInteger(repsSubmitted)) {
+    return NextResponse.json({ error: "Invalid exercise or reps" }, { status: 400 });
   }
 
   // 1. Read player's rank and stats
@@ -51,8 +52,8 @@ export async function POST(req: NextRequest) {
   const opponent = generateOpponentStats(userRow.hunter_rank || "D");
   // Use opponentName from request body: client already showed this name to player during matchmaking.
   // Use opponentRank from request body for XP lookup; opponent.rank is used for stat generation bracket only.
-  const resolvedName = (opponentName as string) || opponent.name;
-  const resolvedRank = (opponentRank as string) || opponent.rank;
+  const resolvedName = typeof opponentName === "string" ? opponentName.slice(0, 60) : opponent.name;
+  const resolvedRank = opponent.rank; // Rewards always use the server-generated bracket.
 
   // 3. Validate and compute battle result
   const VALID_EXERCISES: BattleExercise[] = ["PUSH-UPS", "SQUATS", "SIT-UPS", "PLANKS"];
@@ -124,7 +125,7 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${userId}`,
+        "Authorization": req.headers.get("authorization")!,
       },
       body: JSON.stringify({ amount: xpChange, reason: "arena_battle" }),
     }).catch((err) => console.error("[arena/battle] XP award chain failed:", err));

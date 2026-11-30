@@ -10,7 +10,7 @@ const mockSelect = vi.fn().mockReturnThis();
 const mockFrom = vi.fn().mockReturnThis();
 
 vi.mock("@/lib/supabase-server", () => ({
-  supabaseServer: {
+  supabaseServer: { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null }) },
     from: mockFrom,
     select: mockSelect,
     eq: mockEq,
@@ -57,7 +57,9 @@ describe("POST /api/exercise-guide/visual-unlock", () => {
     // user has intelligence=5, level=1, mana_spent=4 → available = (5*1)-4 = 1 → but let's set spent=6 → available=-1 < 1
     mockMaybySingle
       .mockResolvedValueOnce({ data: null, error: null }) // image lookup: not found
-      .mockResolvedValueOnce({ data: { intelligence: 5, level: 1, mana_spent: 6 }, error: null }); // user stats
+      .mockResolvedValueOnce({ data: { intelligence: 5 }, error: null })
+      .mockResolvedValueOnce({ data: { level: 1 }, error: null })
+      .mockResolvedValueOnce({ data: { mana_spent: 6 }, error: null }); // user stats
     const { POST } = await import("./route");
     const res = await POST(makeReq({ exerciseId: "pushup" }));
     expect(res.status).toBe(402);
@@ -81,7 +83,9 @@ describe("POST /api/exercise-guide/visual-unlock", () => {
   it("EG-03: deducts mana and returns new imageUrl on successful unlock", async () => {
     mockMaybySingle
       .mockResolvedValueOnce({ data: null, error: null }) // no existing image
-      .mockResolvedValueOnce({ data: { intelligence: 10, level: 5, mana_spent: 0 }, error: null }); // user stats: mana = 50, available = 50
+      .mockResolvedValueOnce({ data: { intelligence: 10 }, error: null })
+      .mockResolvedValueOnce({ data: { level: 5 }, error: null })
+      .mockResolvedValueOnce({ data: { mana_spent: 0 }, error: null }); // user stats: mana = 50, available = 50
     // mockUpdate chains: update().eq() => resolved promise for the UPDATE statement
     mockUpdate.mockReturnThis();
     // mockEq must remain mockReturnThis() for chaining — the update eq is the last call before await

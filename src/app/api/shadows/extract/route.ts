@@ -1,13 +1,9 @@
+import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import { SHADOWS_DB, buildWeightedPool } from "@/lib/game/shadowSystem";
 
-// Copy-don't-import pattern (Phase 3 principle)
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  return null;
-}
+
 
 // Rank-scaled success rates — locked decision from CONTEXT.md
 const SUCCESS_RATES: Record<string, number> = {
@@ -15,7 +11,7 @@ const SUCCESS_RATES: Record<string, number> = {
 };
 
 export async function POST(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

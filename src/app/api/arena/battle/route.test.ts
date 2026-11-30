@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 // Mock supabase-server before importing the route
 vi.mock("@/lib/supabase-server", () => ({
-  supabaseServer: {
+  supabaseServer: { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null }) },
     from: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),

@@ -1,0 +1,1 @@
+ARISE turns your next workout into a quest: pick a mission, log your reps, and watch your hunter progress. The new training sandbox runs without an account, with clearer rank goals and a rebuilt workout flow. Try it locally: github.com/kushiiitd05/arise-solo-fitness

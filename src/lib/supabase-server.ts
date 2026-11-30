@@ -1,12 +1,18 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+let client: SupabaseClient | undefined;
 
-if (!url) throw new Error("NEXT_PUBLIC_SUPABASE_URL is not set");
-if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set — server routes require the service role key");
-
-// Single shared server-side client (service role, bypasses RLS intentionally for server routes)
-export const supabaseServer = createClient(url, key, {
-  auth: { persistSession: false },
+// Initialize on first cloud request, allowing a credential-free landing/demo build.
+// Missing credentials fail closed; no service-role client is ever shipped to browsers.
+export const supabaseServer = new Proxy({} as SupabaseClient, {
+  get(_target, property) {
+    if (!client) {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!url || !key) throw new Error("Supabase server credentials are not configured");
+      client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    }
+    const value = Reflect.get(client, property, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
 });

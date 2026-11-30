@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { X, CheckCircle2 } from "lucide-react";
-import { GameState } from "@/lib/gameReducer";
+import { GameState, titleForRank, xpForLevel } from "@/lib/gameReducer";
 import { generateDailyQuestTargets, nextRankInfo } from "@/lib/game/xpEngine";
 import type { HunterRank } from "@/lib/game/xpEngine";
 import { RANK_COLORS } from "@/lib/constants";
@@ -132,18 +132,27 @@ export default function RankTrialEngine({
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ trialPassed: true }),
+        body: JSON.stringify({ trialPassed: true, expectedRank: state.user.rank }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
         const xpBonus = RANK_ADVANCE_XP[state.user.rank] ?? 1_000;
         // Update client state with new rank from server response
-        dispatch({ type: "SET_USER", payload: { rank: data.newRank } });
+        dispatch({ type: "SET_USER", payload: {
+          rank: data.newRank, title: titleForRank(data.newRank),
+          level: data.newLevel ?? state.user.level,
+          currentXp: data.newXp ?? state.user.currentXp,
+          xpToNextLevel: data.xpToNextLevel ?? xpForLevel(data.newLevel ?? state.user.level),
+          stats: { ...state.stats,
+            availablePoints: data.availableStatPoints ?? state.stats.availablePoints,
+            totalXpEarned: data.totalXpEarned ?? state.stats.totalXpEarned,
+          },
+        } });
         onTrialPass({
           oldRank: state.user.rank,
           newRank: data.newRank,
           xpBonus: data.xpBonus ?? xpBonus,
-          statPoints: 5,
+          statPoints: data.statPoints ?? 5,
         });
       } else {
         // Server rejected — treat as failure
@@ -168,7 +177,7 @@ export default function RankTrialEngine({
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ trialPassed: false }),
+        body: JSON.stringify({ trialPassed: false, expectedRank: state.user.rank }),
       });
     }
     dispatch({

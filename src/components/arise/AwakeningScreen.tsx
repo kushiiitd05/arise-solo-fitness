@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, lazy, Suspense } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const ManaParticles = lazy(() => import("./ManaParticles"));
 import { JOB_CLASS_ICONS, JOB_CLASS_COLORS } from "@/lib/constants";
 import { signInWithGoogle, signUpWithUsername, signInWithUsername } from "@/lib/auth-helpers";
 import { checkUsernameAvailable } from "@/lib/services/userService";
-import { X, Globe } from "lucide-react";
+import Link from "next/link";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { X, Globe, Swords, ArrowRight, Target, TrendingUp, Ghost } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -74,7 +75,7 @@ function Typewriter({ lines, onDone }: TypewriterProps) {
 }
 
 interface AwakeningScreenProps {
-  onStart: (name: string, jobClass: string) => void;
+  onStart: (name: string, jobClass: string) => void | Promise<void>;
 }
 
 export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
@@ -104,11 +105,13 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
     if (!name || !password || authLoading) return;
     setAuthLoading(true);
     setAuthError("");
+    try {
     const { error } = await signInWithUsername(name.trim(), password);
     if (error) {
       setAuthError(error.message.includes("credentials") ? "INVALID IDENTIFIER OR KEY." : error.message.toUpperCase());
-      setAuthLoading(false);
     }
+    } catch { setAuthError("CONNECTION FAILED. PLEASE RETRY."); }
+    finally { setAuthLoading(false); }
   };
 
   const checkAndProceedToPassword = async () => {
@@ -138,6 +141,7 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
     if (authLoading || throttle > 0) return;
     setAuthLoading(true);
     setAuthError("");
+    try {
     const { data, error } = await signUpWithUsername(name.trim(), password);
     if (error) {
       if (error.message.includes("rate limit")) {
@@ -151,15 +155,32 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
       setAuthLoading(false);
       return;
     }
-    if (data?.user) onStart(name.trim(), jobClass);
+    if (data?.session) await onStart(name.trim(), jobClass);
+    else if (data?.user) {
+      setAuthError("Confirm your account before signing in.");
+    }
     else {
       setAuthError("SYNC FAILED.");
-      setAuthLoading(false);
     }
+    } catch { setAuthError("CONNECTION FAILED. PLEASE RETRY."); }
+    finally { setAuthLoading(false); }
   };
 
   return (
-    <div className="bg-[#030308] min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden font-exo selection:bg-[#7C3AED]/30">
+    <div className="awakening-shell bg-[#030308] min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden font-exo selection:bg-[#7C3AED]/30">
+      <div className="awakening-jinwoo" role="img" aria-label="Official Sung Jinwoo character artwork" />
+      <div className="awakening-story relative z-10">
+        <div className="awakening-eyebrow"><span /> An unofficial Solo Leveling fitness RPG</div>
+        <h2>The System<br />chose you.</h2>
+        <p>Enter the dungeon. Complete your daily training. Rise through the hunter ranks.</p>
+        <div className="awakening-features">
+          <div><Target size={18} /><span>Pick a daily mission</span></div>
+          <div><TrendingUp size={18} /><span>Train. Earn XP. Grow.</span></div>
+          <div><Ghost size={18} /><span>Build your shadow army</span></div>
+        </div>
+        <div className="awakening-gate" aria-hidden="true"><div /><span>E → D → C → B → A → S</span></div>
+        <span className="awakening-caption">Train in the real world. Progress in the System.</span>
+      </div>
       <style jsx global>{`
         html, body {
           background-color: #030308 !important;
@@ -179,26 +200,11 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
         .corner-accent { animation: corner-scan 3s ease-in-out infinite; }
       `}</style>
 
-      {/* 3D Mana Particle Field — z-index 0, BEHIND card content */}
-      <Suspense fallback={null}>
-        <div className="absolute inset-0 z-0 pointer-events-none">
-          <ManaParticles />
-        </div>
-      </Suspense>
-      {/* Atmospheric radial glows */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-[1]">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-[#7C3AED] opacity-[0.07] blur-[140px]" />
-        <div className="absolute top-1/4 right-1/3 w-[350px] h-[350px] rounded-full bg-[#06B6D4] opacity-[0.04] blur-[100px]" />
-        <div className="absolute bottom-1/4 left-1/3 w-[250px] h-[250px] rounded-full bg-[#7C3AED] opacity-[0.05] blur-[80px]" />
-      </div>
-      {/* Scanlines overlay */}
-      <div className="scanlines absolute inset-0 pointer-events-none z-[2]" />
-
       {/* Center content wrapper — z-10 ensures it's above canvas */}
-      <div className="relative z-10 w-full flex flex-col items-center px-4" style={{ maxWidth: "28rem" }}>
+      <div className="awakening-terminal relative z-10 w-full flex flex-col items-center px-4" style={{ maxWidth: "28rem" }}>
         {/* Header Section */}
         <motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-center mb-8 flex flex-col items-center">
-          <div className="text-4xl mb-3 filter drop-shadow-[0_0_25px_#7C3AED] animate-pulse" style={{ filter: 'drop-shadow(0 0 25px #7C3AED) drop-shadow(0 0 50px rgba(124,58,237,0.5))' }}>⚡</div>
+          <Swords aria-hidden="true" size={34} className="mb-4 text-violet-400" />
           <h1
             className="font-orbitron font-black text-white text-3xl tracking-[0.2em] uppercase mb-1 italic"
             style={{
@@ -218,6 +224,8 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
           <div className="text-[8px] font-mono tracking-[0.6em] text-slate-400 uppercase font-black opacity-70">SOLO LEVELING FITNESS</div>
         </motion.div>
 
+        <Link href="/demo" className="awakening-demo-link">Try the training demo <ArrowRight size={16} /></Link>
+        {phase === "intro" && <button className="awakening-skip" onClick={() => setPhase("buttons")}>Skip intro</button>}
         <AnimatePresence mode="wait">
           {(phase === "intro" || phase === "buttons") && (
             <motion.div key="intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -244,12 +252,13 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
                 <div className="space-y-3 w-full">
                   <button
                     onClick={() => setPhase("auth_choice")}
+                    disabled={!isSupabaseConfigured}
                     className="accept-power-btn w-full py-4 bg-[#7C3AED] text-white font-orbitron font-bold text-[10px] tracking-[0.2em] rounded-lg hover:bg-[#8B5CF6] transition-all active:scale-95 relative overflow-hidden"
                   >
-                    <span className="relative z-10">[ ACCEPT POWER ]</span>
+                    <span className="relative z-10">{isSupabaseConfigured ? "[ ACCEPT POWER ]" : "CLOUD SIGN-IN NOT CONFIGURED"}</span>
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full hover:translate-x-full transition-transform duration-700" />
                   </button>
-                  <button onClick={() => setPhase("declined")} className="w-full py-2 text-slate-700 text-[9px] tracking-[0.4em] font-bold hover:text-slate-500 transition-colors">REMAIN_DORMANT</button>
+                  <button onClick={() => setPhase("declined")} className="w-full py-2 text-slate-400 text-[10px] tracking-[0.2em] font-bold hover:text-slate-200 transition-colors">REMAIN DORMANT</button>
                 </div>
               )}
             </motion.div>
@@ -310,9 +319,9 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
               <div className="space-y-8 w-full flex flex-col items-center">
                 {(phase === "login" || phase === "signup_name") && (
                   <div className="space-y-2 w-full">
-                    <label className="text-[8px] text-[#06B6D4] tracking-[0.3em] font-bold uppercase ml-1 block">DESIGNATION</label>
+                    <label htmlFor="hunter-name" className="text-[10px] text-[#06B6D4] tracking-[0.3em] font-bold uppercase ml-1 block">DESIGNATION</label>
                     <input
-                      autoFocus value={name} onChange={e => setName(e.target.value)}
+                      id="hunter-name" autoComplete="username" autoFocus value={name} onChange={e => setName(e.target.value)}
                       placeholder="DESIGNATE_NAME..."
                       className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-base font-orbitron text-white focus:border-[#06B6D4] outline-none text-center transition-all"
                       style={{ boxShadow: 'none' }}
@@ -323,9 +332,9 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
                 )}
                 {(phase === "login" || phase === "signup_password") && (
                   <div className="space-y-2 w-full">
-                    <label className="text-[8px] text-[#7C3AED] tracking-[0.3em] font-bold uppercase ml-1 block">CRYPTOGRAPHIC_KEY</label>
+                    <label htmlFor="hunter-password" className="text-[10px] text-violet-300 tracking-[0.3em] font-bold uppercase ml-1 block">CRYPTOGRAPHIC_KEY</label>
                     <input
-                      type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••"
+                      id="hunter-password" autoComplete={phase === "login" ? "current-password" : "new-password"} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••"
                       onKeyDown={e => e.key === "Enter" && (phase === "login" ? handleLoginSubmit() : password.length >= 6 && setPhase("class"))}
                       className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-2xl font-orbitron text-white focus:border-[#7C3AED] outline-none text-center tracking-[0.6em] transition-all"
                       onFocus={e => (e.currentTarget.style.boxShadow='0 0 15px rgba(124,58,237,0.2)')}
@@ -334,14 +343,14 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
                   </div>
                 )}
                 {authError && (
-                  <div className="flex gap-2 p-3 bg-red-500/5 border border-red-500/20 rounded-xl items-center w-full">
+                  <div role="alert" className="flex gap-2 p-3 bg-red-500/5 border border-red-500/20 rounded-xl items-center w-full">
                     <X size={14} className="text-red-500 shrink-0" />
                     <span className="text-[9px] text-red-400 font-bold">{authError}</span>
                   </div>
                 )}
                 <button
                   onClick={() => { if (phase === "login") handleLoginSubmit(); else if (phase === "signup_name") checkAndProceedToPassword(); else if (phase === "signup_password") setPhase("class"); }}
-                  disabled={authLoading || throttle > 0 || !name.trim()}
+                  disabled={authLoading || throttle > 0 || !name.trim() || (phase === "signup_password" && password.length < 6) || (phase === "login" && !password)}
                   className="w-full py-4 bg-[#7C3AED] text-white font-orbitron font-black text-[10px] tracking-[0.2em] rounded-xl disabled:opacity-20 transition-all hover:bg-[#8B5CF6] active:scale-95"
                   style={{ boxShadow: '0 0 20px rgba(124,58,237,0.4)' }}
                 >
@@ -365,6 +374,7 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
 
                 <h3 className="font-orbitron font-black text-white text-2xl tracking-[0.2em] mb-2 italic" style={{ textShadow: '0 0 20px rgba(124,58,237,0.5)' }}>JOB_CLASS</h3>
                 <p className="text-[8px] text-[#06B6D4] tracking-[0.4em] mb-8 font-bold opacity-60 uppercase font-mono">FINAL_SYNC_PROTOCOL</p>
+                {authError && <p role="alert" className="mb-4 text-sm text-red-300">{authError}</p>}
                 <div className="w-full space-y-3">
                   {(["FIGHTER", "ASSASSIN", "TANK", "MAGE", "HEALER"] as const).map(cls => (
                     <button
@@ -400,6 +410,7 @@ export default function AwakeningScreen({ onStart }: AwakeningScreenProps) {
           )}
         </AnimatePresence>
       </div>
+      <div className="awakening-art-credit">Artwork © Netmarble · D&C MEDIA. Unofficial fan project.</div>
       <div className="fixed bottom-4 left-4 opacity-10 text-[7px] tracking-[0.3em] pointer-events-none uppercase font-mono">AR_LINK_STABLE_V4.0</div>
     </div>
   );

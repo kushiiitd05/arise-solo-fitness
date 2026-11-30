@@ -20,7 +20,8 @@ export default function ManaParticles() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let w = 0, h = 0;
 
     const COLORS: [number, number, number][] = [
@@ -95,13 +96,18 @@ export default function ManaParticles() {
         ctx!.fill();
       }
 
-      animId = requestAnimationFrame(draw);
+      if (!reducedMotion.matches && !document.hidden) animId = requestAnimationFrame(draw);
     }
 
+    const resume = () => { cancelAnimationFrame(animId); draw(); };
+    reducedMotion.addEventListener("change", resume);
+    document.addEventListener("visibilitychange", resume);
     draw();
 
     return () => {
       cancelAnimationFrame(animId);
+      reducedMotion.removeEventListener("change", resume);
+      document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("resize", resize);
     };
   }, []);

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "public/art/jinwoo-portrait.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240529/7sbs1716952396958.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "6336d5ed58520d89618303a083b99c8e12972de25ce311cfecc1d32e050e1b56",
+    "dimensions": [
+      1130,
+      750
+    ]
+  },
+  {
+    "file": "public/art/jinwoo-full.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240528/pnhn1716890389991.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "2553c2debcc0d6ce276e83f00e7d5e25b0f4f1a1be6f98ed835cd47ea57829e8",
+    "dimensions": [
+      1400,
+      930
+    ]
+  },
+  {
+    "file": "public/art/dungeon-gate.webp",
+    "source": "https://sgimage.netmarble.com/mobile/game/sololv/brand/v1/img/c3a55c93fd2f.jpg",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "e563478bb096cc83c81c237ba8d00f9ecb4c49a05943363abd6a796146a1481c",
+    "dimensions": [
+      2560,
+      1130
+    ]
+  },
+  {
+    "file": "public/art/cha-haein.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/5uvy1684747136198.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "59499e29cbcc3a022b8ee665a7c11f85702312a67c594b637b5314b980e9b66e",
+    "dimensions": [
+      1130,
+      750
+    ]
+  },
+  {
+    "file": "public/art/baek-yoonho.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240108/lkkh1704690938946.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "ed88b28981cdf649f349cc4123144e751408db262e842d96c915d4ca827c4dd8",
+    "dimensions": [
+      1130,
+      750
+    ]
+  },
+  {
+    "file": "public/art/choi-jongin.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/n1mc1684748223933.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "babea3ea873f8e2cfee19f7c42533419d6d931fc5a71caea4bedfa3663acc495",
+    "dimensions": [
+      1400,
+      930
+    ]
+  },
+  {
+    "file": "public/art/lee-joohee.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240108/hnc81704691590606.png",
+    "page": "https://sololeveling.netmarble.com/en/game",
+    "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA",
+    "usage": "Unofficial fan-project reference artwork; original rights retained by publishers. No open-source license is claimed for these assets.",
+    "sha256": "b0f9ce84317ed09c2caf4a56dbcd6f4761a59b00034c10ad7a7ca3477d54d7d3",
+    "dimensions": [
+      1130,
+      750
+    ]
+  },
+  {
+    "file": "public/art/igris.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/karma/20260624/wqds1782280682986.png",
+    "page": "https://sololeveling-karma.netmarble.com/en/info",
+    "publisher": "Solo Leveling Animation Partners; Netmarble Corp. & Netmarble Neo Inc.",
+    "usage": "Unofficial fan-project reference artwork; no open-source license claimed.",
+    "sha256": "9319424438875ff1ef4dabc9d3e853ca0cdcebea4a145960cbc7c2cc947454c3",
+    "dimensions": [
+      874,
+      913
+    ]
+  },
+  {
+    "file": "public/art/beru.webp",
+    "source": "https://sgimage.netmarble.com/images/netmarble/karma/20260624/d9tv1782281393373.png",
+    "page": "https://sololeveling-karma.netmarble.com/en/info",
+    "publisher": "Solo Leveling Animation Partners; Netmarble Corp. & Netmarble Neo Inc.",
+    "usage": "Unofficial fan-project reference artwork; no open-source license claimed.",
+    "sha256": "44ea88618c51a88e971fba5c4926ee1fd5f35fa327d69ef9623e2dd51f8ff72f",
+    "dimensions": [
+      874,
+      913
+    ]
+  }
+]

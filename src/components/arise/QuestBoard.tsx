@@ -2,7 +2,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Clock, ShieldAlert, Award, X, ChevronRight, Zap, Lock } from "lucide-react";
-import { GameState } from "@/lib/gameReducer";
+import { GameState, DailyQuest } from "@/lib/gameReducer";
+import { useGameDialog } from "./useGameDialog";
+import { questExerciseType } from "./missionProgress";
 import { getDailyQuests } from "@/lib/services/questService";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -18,9 +20,12 @@ interface QuestBoardProps {
   state: GameState;
   dispatch: React.Dispatch<any>;
   onClose: () => void;
+  demoMode?: boolean;
+  onTrain?: (quest: DailyQuest) => void;
 }
 
-export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps) {
+export default function QuestBoard({ state, dispatch, onClose, demoMode = false, onTrain }: QuestBoardProps) {
+  const dialogRef = useGameDialog(onClose);
   const [activeTab, setActiveTab] = useState<"daily" | "story" | "emergency">("daily");
   const [dailyQuests, setDailyQuests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +36,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
     const fetchQuests = async () => {
       try {
         setLoading(true);
+        if (demoMode) { setDailyQuests(state.dailyQuests); return; }
         const data = await getDailyQuests(state.user.id);
         if (data) {
           setDailyQuests(data.quests || []);
@@ -43,7 +49,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
       }
     };
     fetchQuests();
-  }, [state.user.id]);
+  }, [state.user.id, demoMode, state.dailyQuests]);
 
   // Lazy per-quest AI lore generator — stable callback, skips completed and already-cached quests
   const generateLoreForQuest = useCallback((quest: any) => {
@@ -68,12 +74,11 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
 
   // Stagger quest lore generation 300ms apart to avoid overloading Ollama
   useEffect(() => {
-    if (dailyQuests.length === 0) return;
-    dailyQuests
+    if (demoMode || dailyQuests.length === 0) return;
+    const timers = dailyQuests
       .filter(q => !q.completed)
-      .forEach((quest, idx) => {
-        setTimeout(() => generateLoreForQuest(quest), idx * 300);
-      });
+      .map((quest, idx) => setTimeout(() => generateLoreForQuest(quest), idx * 300));
+    return () => timers.forEach(clearTimeout);
   }, [dailyQuests]); // generateLoreForQuest intentionally omitted — stable enough for this effect
 
   const allCompleted = dailyQuests.length > 0 && dailyQuests.every(q => q.completed);
@@ -81,6 +86,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Daily quest board"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
     >
       <motion.div
@@ -95,7 +101,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
             </h2>
             <p className="text-[9px] font-system text-slate-500 tracking-[0.4em] uppercase mt-2">Current Operations Interface — ID: {state.user.id.slice(0,8)}</p>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-[#7C3AED] transition-colors p-2 hover:bg-[#7C3AED]/10 corner-cut">
+          <button aria-label="Close quest board" onClick={onClose} className="text-slate-500 hover:text-[#7C3AED] transition-colors p-2 hover:bg-[#7C3AED]/10 corner-cut">
              <X size={24} />
           </button>
         </div>
@@ -103,7 +109,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
         <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
           {/* Sidebar Tabs */}
           <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-[#7C3AED]/10 bg-[#080514]/40">
-            {["daily", "story", "emergency"].map((tab) => (
+            {["daily", "story"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab as any)}
@@ -124,8 +130,8 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
             
             <div className="hidden md:block p-8 mt-auto">
                <div className="p-4 border border-[#06B6D4]/20 bg-[#06B6D4]/5 corner-cut">
-                  <div className="text-[10px] font-system text-[#06B6D4] font-black mb-1">STAMINA_LEVEL</div>
-                  <div className="text-lg font-title text-[#E2E8F0] glow-cyan">94%</div>
+                  <div className="text-[10px] font-system text-[#06B6D4] font-black mb-1">TODAY’S QUESTS</div>
+                  <div className="text-lg font-title text-[#E2E8F0] glow-cyan">{dailyQuests.filter(q => q.completed).length}/{dailyQuests.length}</div>
                </div>
             </div>
           </div>
@@ -150,7 +156,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
                     <div className="flex items-center justify-between border-b border-white/5 pb-4">
                       <div>
                          <h3 className="text-sm font-title text-[#E2E8F0] tracking-widest">ACTIVE_GOALS</h3>
-                         <p className="text-[9px] font-system text-slate-500 mt-1 uppercase">Rewards will be distributed upon total completion</p>
+                         <p className="text-[9px] font-system text-slate-500 mt-1 uppercase">Complete missions through your workout sessions</p>
                       </div>
                       <div className="text-right">
                          <div className="text-lg font-title text-[#06B6D4] glow-cyan">
@@ -230,6 +236,7 @@ export default function QuestBoard({ state, dispatch, onClose }: QuestBoardProps
                             </div>
                           </div>
                    
+                          {!quest.completed && onTrain && questExerciseType(quest) && <button onClick={() => onTrain(quest)} className="relative z-10 mt-4 px-4 py-2 border border-cyan-300/30 rounded-lg text-cyan-200 text-xs font-bold hover:bg-cyan-300/10">Train this mission →</button>}
                           {/* Inner card glow for active */}
                           {!quest.completed && (
                              <div className="absolute inset-0 bg-gradient-to-r from-[#7C3AED]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />

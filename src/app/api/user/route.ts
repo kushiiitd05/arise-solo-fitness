@@ -1,67 +1,70 @@
+import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 
-function getUserId(req: NextRequest): string | null {
-  const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  return null;
-}
+const JOBS = ["NONE", "FIGHTER", "MAGE", "ASSASSIN", "TANK", "HEALER"];
 
 export async function GET(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const [userRes, statsRes] = await Promise.all([
     supabase.from("users").select("*").eq("id", userId).maybeSingle(),
     supabase.from("user_stats").select("*").eq("user_id", userId).maybeSingle(),
   ]);
-
-  if (userRes.error) return NextResponse.json({ error: userRes.error.message }, { status: 500 });
+  if (userRes.error || statsRes.error) return NextResponse.json({ error: "Database error" }, { status: 500 });
   if (!userRes.data) return NextResponse.json({ error: "User not found" }, { status: 404 });
-
   return NextResponse.json({ user: userRes.data, stats: statsRes.data ?? null });
 }
 
 export async function POST(req: NextRequest) {
+  const userId = await getUserId(req);
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null);
-  if (!body?.id) return NextResponse.json({ error: "Missing user id" }, { status: 400 });
-
-  const { data, error } = await supabase.from("users").upsert({
-    id:         body.id,
-    username:   body.username   || "Shadow Hunter",
-    email:      body.email      || "",
-    avatar_url: body.avatar     || null,
-    job_class:  body.jobClass   || "NONE",
-    hunter_rank:"E",
-    level:      1,
-    current_xp: 0,
-  }).select().single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // Seed default stats row
-  await supabase.from("user_stats").upsert({
-    user_id: body.id,
-    strength: 10, vitality: 10, agility: 10,
-    intelligence: 10, perception: 10, sense: 10,
-    available_stat_points: 0,
-    total_workouts: 0, current_streak: 0,
-    longest_streak: 0, total_calories_burned: 0,
-    total_xp_earned: 0, pvp_rating: 1000, pvp_wins: 0, pvp_losses: 0,
-  });
-
+  if (!body || (body.id && body.id !== userId)) return NextResponse.json({ error: "Invalid user identity" }, { status: 403 });
+  if (typeof body.username !== "string" || !body.username.trim() || body.username.trim().length > 30 || !JOBS.includes(body.jobClass ?? "NONE")) {
+    return NextResponse.json({ error: "Invalid profile" }, { status: 400 });
+  }
+  // A repeated registration must never reset XP, rank, or earned stat points.
+  const { error } = await supabase.from("users").upsert({
+    id: userId,
+    username: body.username.trim(),
+    email: typeof body.email === "string" ? body.email : "",
+    avatar_url: typeof body.avatar === "string" ? body.avatar : null,
+    job_class: body.jobClass ?? "NONE",
+  }, { onConflict: "id", ignoreDuplicates: true });
+  if (error) return NextResponse.json({ error: "Could not create profile" }, { status: 500 });
+  // Auth signup precreates a NONE-class row. Finish its first awakening, while a
+  // repeated registration for an established hunter leaves class/progression intact.
+  if (body.jobClass && body.jobClass !== "NONE") {
+    const { error: awakenError } = await supabase.from("users").update({
+      username: body.username.trim(), job_class: body.jobClass,
+      avatar_url: typeof body.avatar === "string" ? body.avatar : null,
+    }).eq("id", userId).eq("job_class", "NONE");
+    if (awakenError) return NextResponse.json({ error: "Could not finish awakening" }, { status: 500 });
+  }
+  const { error: statsError } = await supabase.from("user_stats").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+  if (statsError) return NextResponse.json({ error: "Could not initialize stats" }, { status: 500 });
+  const { data, error: readError } = await supabase.from("users").select("*").eq("id", userId).maybeSingle();
+  if (readError || !data) return NextResponse.json({ error: "Could not load profile" }, { status: 500 });
   return NextResponse.json({ user: data }, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
-  const userId = getUserId(req);
+  const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const body = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
-
+  const allowed = ["username", "avatar_url", "job_class", "title"];
+  if (!body || Array.isArray(body) || typeof body !== "object" || !Object.keys(body).length || Object.keys(body).some(key => !allowed.includes(key))) {
+    return NextResponse.json({ error: "Only profile fields can be changed" }, { status: 400 });
+  }
+  if (("username" in body && (typeof body.username !== "string" || !body.username.trim() || body.username.length > 30)) ||
+      ("job_class" in body && !JOBS.includes(body.job_class)) ||
+      ("title" in body && (typeof body.title !== "string" || body.title.length > 100)) ||
+      ("avatar_url" in body && body.avatar_url !== null && (typeof body.avatar_url !== "string" || body.avatar_url.length > 2048))) {
+    return NextResponse.json({ error: "Invalid profile" }, { status: 400 });
+  }
   const { data, error } = await supabase.from("users").update(body).eq("id", userId).select().maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
+  if (error) return NextResponse.json({ error: "Could not update profile" }, { status: 500 });
+  if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
   return NextResponse.json({ user: data });
 }

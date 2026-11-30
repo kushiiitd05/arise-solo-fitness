@@ -8,7 +8,7 @@ const mockSelect = vi.fn().mockReturnThis();
 const mockEq = vi.fn().mockReturnThis();
 
 vi.mock("@/lib/supabase-server", () => ({
-  supabaseServer: {
+  supabaseServer: { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null }) },
     from: mockFrom,
     select: mockSelect,
     eq: mockEq,
