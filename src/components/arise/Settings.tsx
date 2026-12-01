@@ -1,7 +1,9 @@
 "use client";
-import React, { useState } from "react";
+import type { gameReducer } from "@/lib/gameReducer";
+import React, { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { Settings2, Volume2, Eye, Shield, Bell, User, X, Zap, Activity, Info, AlertTriangle } from "lucide-react";
+import { getSystemSoundsEnabled, setSystemSoundsEnabled, subscribeSystemSounds } from "@/lib/audio";
 import { COLORS } from "@/lib/constants";
 import { GameState } from "@/lib/gameReducer";
 import { clsx, type ClassValue } from "clsx";
@@ -13,7 +15,7 @@ function cn(...inputs: ClassValue[]) {
 
 function SettingToggle({ label, desc, value, onChange, accent = "#06B6D4" }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void, accent?: string }) {
   return (
-    <div className="flex items-center justify-between py-6 border-b border-white/5 last:border-0 group select-none cursor-pointer" onClick={() => onChange(!value)}>
+    <div role="switch" aria-label={label} aria-checked={value} tabIndex={0} className="flex items-center justify-between py-6 border-b border-white/5 last:border-0 group select-none cursor-pointer" onClick={() => onChange(!value)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onChange(!value); } }}>
       <div>
         <div className="text-[12px] font-title font-black text-[#E2E8F0] tracking-widest uppercase italic group-hover:text-white transition-colors">
           {label.replace(/ /g, "_")}
@@ -38,8 +40,8 @@ function SettingToggle({ label, desc, value, onChange, accent = "#06B6D4" }: { l
   );
 }
 
-export default function Settings({ state, dispatch, onClose }: { state: GameState; dispatch: React.Dispatch<any>; onClose: () => void }) {
-  const [sounds, setSounds] = useState(true);
+export default function Settings({ state, dispatch, onClose }: { state: GameState; dispatch: React.Dispatch<Parameters<typeof gameReducer>[1]>; onClose: () => void }) {
+  const sounds = useSyncExternalStore(subscribeSystemSounds, getSystemSoundsEnabled, () => true);
   const [arCamera, setArCamera] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [penaltyMode, setPenaltyMode] = useState(true);
@@ -93,7 +95,7 @@ export default function Settings({ state, dispatch, onClose }: { state: GameStat
               <div>
                 <div className="font-title font-black text-2xl text-[#E2E8F0] tracking-widest italic mb-2 uppercase">{state.user.username}</div>
                 <div className="flex items-center gap-6">
-                   <div className="text-[10px] font-system text-[#06B6D4] font-black tracking-widest uppercase italic">RANK: {(state.user as any).rank}-CLASS</div>
+                   <div className="text-[10px] font-system text-[#06B6D4] font-black tracking-widest uppercase italic">RANK: {state.user.rank}-CLASS</div>
                    <div className="w-1 h-1 rounded-full bg-slate-800" />
                    <div className="text-[10px] font-system text-slate-500 font-black tracking-widest uppercase italic font-system">LVL_{state.user.level}</div>
                 </div>
@@ -102,7 +104,7 @@ export default function Settings({ state, dispatch, onClose }: { state: GameStat
           </div>
 
           <div className="system-panel bg-black/40 border-white/5 px-8 py-2 mb-10">
-            <SettingToggle label="System Sounds" desc="Level-up notification and quest completion audio sync." value={sounds} onChange={setSounds} />
+            <SettingToggle label="System Sounds" desc="Level-up notification and quest completion audio sync." value={sounds} onChange={setSystemSoundsEnabled} />
             <SettingToggle label="Particle Effects" desc="High-fidelity mana particles and UI resonance glows." value={particles} onChange={setParticles} accent="#7C3AED" />
             <SettingToggle label="AR Tracking" desc="MediaPipe vision algorithms for rep counting verification." value={arCamera} onChange={setArCamera} />
             <SettingToggle label="Quest Alerts" desc="Priority transmissions for daily training cycles." value={notifications} onChange={setNotifications} />

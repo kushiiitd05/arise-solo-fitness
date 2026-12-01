@@ -1,7 +1,10 @@
 "use client";
+import type { gameReducer } from "@/lib/gameReducer";
 import React, { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
+import { useGameDialog } from "./useGameDialog";
+import { systemAudio } from "@/lib/audio";
 import { RANK_COLORS } from "@/lib/constants";
 
 interface RankUpCeremonyProps {
@@ -10,7 +13,7 @@ interface RankUpCeremonyProps {
   xpBonus: number;
   statPoints: number;
   onDismiss: () => void;
-  dispatch: React.Dispatch<any>;
+  dispatch: React.Dispatch<Parameters<typeof gameReducer>[1]>;
 }
 
 export default function RankUpCeremony({
@@ -20,9 +23,15 @@ export default function RankUpCeremony({
   const newColor = RANK_COLORS[newRank as keyof typeof RANK_COLORS] ?? "#22c55e";
 
   const burstCanvasRef = useRef<HTMLCanvasElement>(null);
+  const announcedRef = useRef(false);
+  const reducedMotion = useReducedMotion();
+  const dialogRef = useGameDialog(onDismiss);
 
   // Fire rank-up notification once on mount
   useEffect(() => {
+    if (announcedRef.current) return;
+    announcedRef.current = true;
+    systemAudio?.playRankUp();
     dispatch({
       type: "ADD_NOTIFICATION",
       payload: {
@@ -32,10 +41,10 @@ export default function RankUpCeremony({
         icon: "⬆️",
       },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // intentionally no deps — fires once
+  }, [dispatch, oldRank, newRank, statPoints, xpBonus]);
 
   useEffect(() => {
+    if (reducedMotion) return;
     const canvas = burstCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -71,7 +80,7 @@ export default function RankUpCeremony({
 
     let shockRadius = 0;
     let shockAlpha = 1;
-    let startTime = performance.now();
+    const startTime = performance.now();
     let animId: number;
 
     function draw() {
@@ -124,17 +133,22 @@ export default function RankUpCeremony({
 
     draw();
     return () => cancelAnimationFrame(animId);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [newColor, reducedMotion]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
     <canvas
       ref={burstCanvasRef}
+      aria-hidden="true"
       className="fixed inset-0 pointer-events-none"
       style={{ zIndex: 199 }}
     />
     <motion.div
-      initial={{ opacity: 0 }}
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Rank advancement"
+      initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
       className="fixed inset-0 z-[200] bg-[#030308] flex flex-col items-center justify-center p-8"
@@ -142,9 +156,9 @@ export default function RankUpCeremony({
     >
       {/* Header */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={reducedMotion ? false : { opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
+        transition={{ duration: reducedMotion ? 0 : 0.4, delay: reducedMotion ? 0 : 0.2 }}
         className="mb-12 text-center"
       >
         <div className="font-orbitron text-[28px] font-black tracking-[0.25em] uppercase text-[#F59E0B]">
@@ -156,9 +170,9 @@ export default function RankUpCeremony({
       <div className="flex items-center gap-8 mb-16">
         {/* Old rank badge — slides in from left */}
         <motion.div
-          initial={{ x: -60, opacity: 0 }}
+          initial={reducedMotion ? false : { x: -60, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
+          transition={{ duration: reducedMotion ? 0 : 0.4, ease: "easeOut" }}
           className="flex flex-col items-center gap-3"
         >
           <div
@@ -176,18 +190,18 @@ export default function RankUpCeremony({
 
         {/* Arrow — fades in */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.5 }}
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.5 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3, delay: 0.4 }}
+          transition={{ duration: reducedMotion ? 0 : 0.3, delay: reducedMotion ? 0 : 0.4 }}
         >
           <ArrowRight size={28} style={{ color: "#D97706" }} />
         </motion.div>
 
         {/* New rank badge — springs in with glow */}
         <motion.div
-          initial={{ scale: 0.3, opacity: 0 }}
+          initial={reducedMotion ? false : { scale: 0.3, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.7 }}
+          transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 200, damping: 15, delay: 0.7 }}
           className="flex flex-col items-center gap-3"
         >
           <div
@@ -209,9 +223,9 @@ export default function RankUpCeremony({
 
       {/* Reward summary card */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={reducedMotion ? false : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 1.1 }}
+        transition={{ duration: reducedMotion ? 0 : 0.4, delay: reducedMotion ? 0 : 1.1 }}
         className="system-panel mb-10 p-8 w-full max-w-sm text-center"
         style={{ borderColor: "rgba(217,119,6,0.4)" }}
       >
@@ -225,9 +239,9 @@ export default function RankUpCeremony({
 
       {/* Dismiss button */}
       <motion.button
-        initial={{ opacity: 0 }}
+        initial={reducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.3, delay: 1.4 }}
+        transition={{ duration: reducedMotion ? 0 : 0.3, delay: reducedMotion ? 0 : 1.4 }}
         onClick={onDismiss}
         className="min-h-[44px] px-8 border font-orbitron text-[12px] font-black tracking-[0.25em] uppercase transition-all hover:bg-[#D97706]/10"
         style={{ borderColor: "#D97706", color: "#D97706" }}
@@ -235,6 +249,6 @@ export default function RankUpCeremony({
         ACKNOWLEDGE RANK UP
       </motion.button>
     </motion.div>
-    </>
+    </MotionConfig>
   );
 }

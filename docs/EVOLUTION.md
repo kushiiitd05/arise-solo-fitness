@@ -4,6 +4,10 @@ This update focuses on a complete training loop and a repository that shows the 
 
 ## Experience
 
+- Saved reward receipts drive a skippable XP-fill and level-up sequence, including actual daily rewards and stat-point changes.
+- Persistent sound preferences control synthesized UI cues, including immediate mute; reduced motion renders the final result immediately.
+- The hunter archive contains 57 sourced character entries, the 17-shadow app roster and eight original fitness milestones. Official button sprites are cropped to a single display state.
+
 - New mission-control panel with a next action, daily progress and hunter-rank journey.
 - Quest selection opens the matching exercise and its remaining target.
 - Persistent local training sandbox with reset, usable without cloud credentials.
@@ -14,6 +18,10 @@ This update focuses on a complete training loop and a repository that shows the 
 - Manual input no longer implies camera-verified form; camera resources close when a session ends.
 
 ## Correctness
+
+- Result animations read committed reward snapshots and cannot grant XP or rank. Chapter reveals wait until the workout result closes.
+- Rank-trial save errors can be retried without recording a failed physical trial or imposing a cooldown.
+- Notification dismissal deadlines remain stable when parent callbacks change identity.
 
 - API identity comes from a verified access token rather than a UUID.
 - Quest reward processing moves into a transaction with replay protection.

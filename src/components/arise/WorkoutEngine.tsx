@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, Camera, CameraOff, Zap, CheckCircle2, X, Loader2, RefreshCw, Target, Eye, HelpCircle } from "lucide-react";
 import { COLORS } from "@/lib/constants";
-import { GameState, DailyQuest, calculateIntensityRank } from "@/lib/gameReducer";
+import { GameState, DailyQuest, calculateIntensityRank, gameReducer } from "@/lib/gameReducer";
+import ProgressionSequence from "./ProgressionSequence";
+import { createProgressionReceipt, snapshotProgression, type ProgressionReceipt } from "@/lib/game/progressionReceipt";
 import { useGameDialog } from "./useGameDialog";
 import { questExerciseType } from "./missionProgress";
 import { loadUser } from "@/lib/services/userService";
@@ -54,7 +56,16 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
   const [xpEarned, setXpEarned] = useState(0);
   const [intensityRankStr, setIntensityRankStr] = useState("D");
   const [syncing, setSyncing] = useState(false);
-  const dialogRef = useGameDialog(onClose, !syncing);
+  const [receipt, setReceipt] = useState<ProgressionReceipt | null>(null);
+  const pendingChapter = useRef<number | null>(null);
+  const closeWorkout = () => {
+    onClose();
+    if (pendingChapter.current !== null) {
+      onChapterUnlocked?.(pendingChapter.current);
+      pendingChapter.current = null;
+    }
+  };
+  const dialogRef = useGameDialog(closeWorkout, !syncing);
   const [arLoading, setArLoading] = useState(false);
   const [loadingMissions, setLoadingMissions] = useState(true);
   const [workoutTagline, setWorkoutTagline] = useState<string | null>(null);
@@ -179,13 +190,22 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
     return () => window.removeEventListener("keydown", handleKey);
   }, [phase, isRunning, arEnabled]);
 
+  const presentSavedReward = (after: GameState, workoutXp: number, questXp: number) => {
+    try {
+      setReceipt(createProgressionReceipt(snapshotProgression(state), snapshotProgression(after), {
+        id: crypto.randomUUID(), workoutXp, questXp, chaptersUnlocked: pendingChapter.current ?? undefined,
+      }));
+    } catch {
+      // Saved progress remains valid even if stale snapshots cannot animate together.
+      systemAudio?.playSuccess();
+    }
+  };
+
   const handleComplete = async () => {
     if (!selectedExercise || completingRef.current) return;
     completingRef.current = true;
     setIsRunning(false);
     setSyncError("");
-    systemAudio?.playSuccess();
-    
     if (videoRef.current?.srcObject) {
       const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
       tracks.forEach(t => t.stop());
@@ -204,15 +224,21 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
 
     try {
       if (demoMode) {
-        dispatch({ type: "COMPLETE_WORKOUT", payload: { xpEarned: earned, exerciseName: selectedExercise.name, reps } });
-        state.dailyQuests.filter(quest => !quest.completed && questExerciseType(quest) === selectedExercise.type).forEach(quest => dispatch({type:"UPDATE_QUEST",payload:{questId:quest.id,increment:reps}}));
-        setXpEarned(earned);
+        let next = gameReducer(state, { type: "COMPLETE_WORKOUT", payload: { xpEarned: earned, exerciseName: selectedExercise.name, reps } });
+        for (const quest of state.dailyQuests.filter(quest => !quest.completed && questExerciseType(quest) === selectedExercise.type)) {
+          next = gameReducer(next, { type: "UPDATE_QUEST", payload: { questId: quest.id, increment: reps } });
+        }
+        dispatch({ type: "SET_DATA", payload: next });
+        const questReward = Math.max(0, next.user.stats.totalXpEarned - state.user.stats.totalXpEarned - earned);
+        setXpEarned(earned + questReward);
+        presentSavedReward(next, earned, questReward);
         return;
       }
       const result = await awardXp(state.user.id, earned);
       if (!result) throw new Error("The XP reward could not be saved. Check your connection before starting another workout.");
       setXpEarned(earned);
       let questXp = 0;
+      let finalQuests = state.dailyQuests;
 
       // ── QUEST PROGRESS WRITE-BACK ──────────────────────
       // Map exercise type to quest type, update progress, and fire notifications
@@ -245,6 +271,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
             const result = await res.json().catch(() => null);
             if (res.ok && result?.success) {
               dispatch({type:"SET_DAILY_QUESTS",payload:result.quests});
+              finalQuests = gameReducer(state, { type: "SET_DAILY_QUESTS", payload: result.quests }).dailyQuests;
               questXp += Number(result.xpEarned) || 0;
               // Per-quest completion: was incomplete before call, now complete
               const updatedQuest = (result.quests as any[])?.find((rq: any) => rq.id === q.id);
@@ -273,7 +300,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
                 });
                 // Fire chapter unlock ceremony if server unlocked a new chapter
                 if (result.chapter_newly_unlocked && onChapterUnlocked) {
-                  onChapterUnlocked(result.chapters_unlocked);
+                  pendingChapter.current = result.chapters_unlocked;
                 }
               }
             }
@@ -297,7 +324,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       // after every reward instead of showing a second locally computed XP balance.
       const saved = await loadUser(state.user.id);
       if (saved.user && saved.stats) {
-        dispatch({ type: "SET_USER", payload: {
+        const savedUser = {
           level: saved.user.level, currentXp: saved.user.current_xp,
           xpToNextLevel: Math.floor(1000 * Math.pow(saved.user.level, 1.35)),
           rank: saved.user.hunter_rank, title: saved.user.title,
@@ -307,7 +334,12 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
             totalWorkouts: Math.max(state.stats.totalWorkouts + 1, saved.stats.total_workouts_completed ?? saved.stats.total_workouts ?? 0),
             intensityRanks: { ...state.stats.intensityRanks, [selectedExercise.name]: rankStr },
           },
-        } });
+        };
+        dispatch({ type: "SET_USER", payload: savedUser });
+        const after = gameReducer({ ...state, dailyQuests: finalQuests }, { type: "SET_USER", payload: savedUser });
+        presentSavedReward(after, earned, questXp);
+      } else {
+        setSyncError("XP was saved. Reopen hunter status to refresh your level balance.");
       }
       setXpEarned(earned + questXp);
       if (!workoutLogged) setSyncError("XP was saved, but workout history could not be recorded. Please check your connection.");
@@ -402,7 +434,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
         initial={{ scale: 0.9, y: 30 }} animate={{ scale: 1, y: 0 }}
         className="w-full relative overflow-y-auto max-h-[calc(100dvh-2rem)]"
         style={{
-          maxWidth: "28rem",
+          maxWidth: phase === "complete" && receipt ? "38rem" : "28rem",
           background: "rgba(8,5,20,0.95)",
           border: "1px solid rgba(6,182,212,0.2)",
           borderRadius: "24px",
@@ -427,7 +459,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
           </div>
           <button
             aria-label="Close workout" disabled={syncing}
-            onClick={() => { systemAudio?.playClick(); onClose(); }}
+            onClick={() => { systemAudio?.playClick(); closeWorkout(); }}
             className="text-slate-500 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-xl"
           >
             <X size={24} />
@@ -723,7 +755,13 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
             </motion.div>
           )}
 
-          {phase === "complete" && (
+          {phase === "complete" && receipt && (
+            <motion.div key="progression" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              {syncError && <p role="alert" className="mb-5 text-sm text-amber-200">{syncError}</p>}
+              <ProgressionSequence receipt={receipt} exercise={selectedExercise?.name || "Workout"} reps={reps} demoMode={demoMode} onClose={closeWorkout} />
+            </motion.div>
+          )}
+          {phase === "complete" && !receipt && (
             <motion.div key="complete" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="text-center py-4">
               {/* Flash effect on mount */}
               <motion.div
@@ -787,7 +825,7 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
               </div>
 
               <button
-                onClick={() => { systemAudio?.playClick(); onClose(); }}
+                onClick={() => { systemAudio?.playClick(); closeWorkout(); }}
                 className="w-full py-4 font-orbitron font-black tracking-[0.5em] text-xs relative overflow-hidden group"
                 style={{
                   background: "linear-gradient(135deg, #06B6D4, #38BDF8)",

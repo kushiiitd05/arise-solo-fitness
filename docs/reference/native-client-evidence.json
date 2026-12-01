@@ -1,0 +1,230 @@
+{
+  "inspectionDate": "2026-12-01",
+  "method": "static; no native executable run",
+  "download": {
+    "source": "https://sololv.gcdn.netmarble.com/pcclient/sololv/1.5.26/ptjgxrydja2c_1795157998506.zip",
+    "version": "1.5.26",
+    "engine": "UNITY3D",
+    "bytes": 523118325,
+    "md5": "4a6e16125cc2b0934f2a6f2009ec5adb",
+    "sha256": "8a67532d130445ab494b562cbef8c78e683b7435e54beb8444761f2dbe016099",
+    "manifest_md5_verified": true
+  },
+  "catalog": {
+    "internalIdCount": 337203,
+    "extensionCounts": {
+      "fbx": 6216,
+      "prefab": 52939,
+      "mat": 25810,
+      "asset": 10787,
+      "anim": 9852,
+      "controller": 901,
+      "playable": 47515,
+      "png": 31998,
+      "bundle": 74024,
+      "tga": 7541,
+      "hdr": 23,
+      "json": 1607,
+      "mesh": 49,
+      "txt": 8,
+      "spriteatlas": 224,
+      "wav": 67220,
+      "ttf": 14,
+      "psd": 15,
+      "mp4": 56,
+      "tif": 27,
+      "shader": 112,
+      "rendertexture": 16,
+      "jpg": 22,
+      "fnt": 1,
+      "fontsettings": 2,
+      "jpeg": 9,
+      "exr": 9,
+      "bmp": 2,
+      "mixer": 3
+    },
+    "bundleIdCount": 74024
+  },
+  "bootBundle": {
+    "objectCount": 44856,
+    "typeCounts": {
+      "PlayerSettings": 1,
+      "InputManager": 1,
+      "TagManager": 1,
+      "AudioManager": 1,
+      "ScriptMapper": 1,
+      "MonoManager": 1,
+      "GraphicsSettings": 1,
+      "TimeManager": 1,
+      "DelayedCallManager": 1,
+      "PhysicsManager": 1,
+      "BuildSettings": 1,
+      "QualitySettings": 1,
+      "ResourceManager": 1,
+      "NavMeshProjectSettings": 1,
+      "Physics2DSettings": 1,
+      "RuntimeInitializeOnLoadManager": 1,
+      "StreamingManager": 1,
+      "VFXManager": 1,
+      "Shader": 165,
+      "PreloadData": 3,
+      "Material": 44,
+      "Texture2D": 286,
+      "ComputeShader": 14,
+      "MonoScript": 15343,
+      "MonoBehaviour": 10044,
+      "AnimationClip": 50,
+      "AnimatorController": 14,
+      "Font": 17,
+      "Sprite": 1495,
+      "AudioMixerController": 3,
+      "AudioMixerGroupController": 17,
+      "AudioMixerSnapshotController": 3,
+      "VideoClip": 35,
+      "GameObject": 6141,
+      "Animator": 79,
+      "ParticleSystem": 65,
+      "ParticleSystemRenderer": 65,
+      "CanvasRenderer": 4596,
+      "RectTransform": 6093,
+      "CanvasGroup": 104,
+      "SpriteAtlas": 2,
+      "Cubemap": 2,
+      "Transform": 48,
+      "Camera": 4,
+      "MeshRenderer": 3,
+      "MeshFilter": 3,
+      "AudioListener": 1,
+      "RenderSettings": 2,
+      "Animation": 22,
+      "LightmapSettings": 2,
+      "NavMeshSettings": 2,
+      "Canvas": 27,
+      "VideoPlayer": 5,
+      "TextAsset": 19,
+      "AudioClip": 11,
+      "Texture3D": 2,
+      "ShaderVariantCollection": 5,
+      "MeshCollider": 2
+    },
+    "selectedClips": [
+      {
+        "name": "HudHunterBtnSelectAnimation",
+        "start": 0.0,
+        "stop": 0.4000000059604645,
+        "sampleRate": 60.0
+      },
+      {
+        "name": "UI_CommonUIVerticalTabMenu_Animation",
+        "start": 0.0,
+        "stop": 0.5,
+        "sampleRate": 60.0
+      },
+      {
+        "name": "UI_ToastPopup_End_Animation",
+        "start": 0.0,
+        "stop": 0.25,
+        "sampleRate": 60.0
+      },
+      {
+        "name": "UI_ToastPopup_Start_Animation",
+        "start": 0.0,
+        "stop": 0.4166666567325592,
+        "sampleRate": 60.0
+      },
+      {
+        "name": "SeasonPassStepReward_Received",
+        "start": 0.0,
+        "stop": 1.25,
+        "sampleRate": 60.0
+      }
+    ],
+    "audioMixers": [
+      {
+        "type": "AudioMixerController",
+        "name": "Master"
+      },
+      {
+        "type": "AudioMixerController",
+        "name": "Music"
+      },
+      {
+        "type": "AudioMixerController",
+        "name": "SFX"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "UI"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Environment"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Dialogue"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Dialogue2"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "SFX"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Shout"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "BGM"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Ambience"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Master"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Master"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Master"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Impact"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "System"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Production"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Actor"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "Music"
+      },
+      {
+        "type": "AudioMixerGroupController",
+        "name": "FX"
+      }
+    ]
+  },
+  "limitations": [
+    "Catalogue references do not imply downloaded assets",
+    "Clip serialized time ranges do not establish runtime playback speed or transition duration",
+    "Level-up clips were referenced in the catalogue but not available in the inspected boot bundle"
+  ]
+}

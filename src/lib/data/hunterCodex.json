@@ -1,0 +1,401 @@
+[
+  {
+    "id": "hunter-4905",
+    "name": "Sung Jinwoo (S-Rank)",
+    "thumb": "/art/hunters/hunter-4905-thumb.webp",
+    "portrait": "/art/hunters/hunter-4905-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4906",
+    "name": "Cha Hae-In",
+    "thumb": "/art/hunters/hunter-4906-thumb.webp",
+    "portrait": "/art/hunters/hunter-4906-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-7081",
+    "name": "Emma Laurent",
+    "thumb": "/art/hunters/hunter-7081-thumb.webp",
+    "portrait": "/art/hunters/hunter-7081-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4907",
+    "name": "Choi Jong-In",
+    "thumb": "/art/hunters/hunter-4907-thumb.webp",
+    "portrait": "/art/hunters/hunter-4907-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4908",
+    "name": "Baek Yoonho",
+    "thumb": "/art/hunters/hunter-4908-thumb.webp",
+    "portrait": "/art/hunters/hunter-4908-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4909",
+    "name": "Lim Tae-Gyu",
+    "thumb": "/art/hunters/hunter-4909-thumb.webp",
+    "portrait": "/art/hunters/hunter-4909-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4914",
+    "name": "Yoo Jinho",
+    "thumb": "/art/hunters/hunter-4914-thumb.webp",
+    "portrait": "/art/hunters/hunter-4914-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4910",
+    "name": "Kim Chul",
+    "thumb": "/art/hunters/hunter-4910-thumb.webp",
+    "portrait": "/art/hunters/hunter-4910-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4912",
+    "name": "Lee Joohee",
+    "thumb": "/art/hunters/hunter-4912-thumb.webp",
+    "portrait": "/art/hunters/hunter-4912-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6682",
+    "name": "Woo Jinchul",
+    "thumb": "/art/hunters/hunter-6682-thumb.webp",
+    "portrait": "/art/hunters/hunter-6682-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4913",
+    "name": "Kang Taeshik",
+    "thumb": "/art/hunters/hunter-4913-thumb.webp",
+    "portrait": "/art/hunters/hunter-4913-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-4911",
+    "name": "Park Heejin",
+    "thumb": "/art/hunters/hunter-4911-thumb.webp",
+    "portrait": "/art/hunters/hunter-4911-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6683",
+    "name": "Han Song-Yi",
+    "thumb": "/art/hunters/hunter-6683-thumb.webp",
+    "portrait": "/art/hunters/hunter-6683-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6684",
+    "name": "Min Byung-Gu",
+    "thumb": "/art/hunters/hunter-6684-thumb.webp",
+    "portrait": "/art/hunters/hunter-6684-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6685",
+    "name": "Hwang Dongsoo",
+    "thumb": "/art/hunters/hunter-6685-thumb.webp",
+    "portrait": "/art/hunters/hunter-6685-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6686",
+    "name": "Hwang Dongsuk",
+    "thumb": "/art/hunters/hunter-6686-thumb.webp",
+    "portrait": "/art/hunters/hunter-6686-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6687",
+    "name": "Lee Bora",
+    "thumb": "/art/hunters/hunter-6687-thumb.webp",
+    "portrait": "/art/hunters/hunter-6687-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6688",
+    "name": "Kim Sangshik",
+    "thumb": "/art/hunters/hunter-6688-thumb.webp",
+    "portrait": "/art/hunters/hunter-6688-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-6689",
+    "name": "Song Chiyul",
+    "thumb": "/art/hunters/hunter-6689-thumb.webp",
+    "portrait": "/art/hunters/hunter-6689-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-7076",
+    "name": "Jo Kyuhwan",
+    "thumb": "/art/hunters/hunter-7076-thumb.webp",
+    "portrait": "/art/hunters/hunter-7076-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-7766",
+    "name": "Alicia Blanche",
+    "thumb": "/art/hunters/hunter-7766-thumb.webp",
+    "portrait": "/art/hunters/hunter-7766-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-7854",
+    "name": "Meilin Fisher",
+    "thumb": "/art/hunters/hunter-7854-thumb.webp",
+    "portrait": "/art/hunters/hunter-7854-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-7952",
+    "name": "Yoo Soohyun",
+    "thumb": "/art/hunters/hunter-7952-thumb.webp",
+    "portrait": "/art/hunters/hunter-7952-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8094",
+    "name": "Amamiya Mirei",
+    "thumb": "/art/hunters/hunter-8094-thumb.webp",
+    "portrait": "/art/hunters/hunter-8094-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8268",
+    "name": "Han Se-Mi",
+    "thumb": "/art/hunters/hunter-8268-thumb.webp",
+    "portrait": "/art/hunters/hunter-8268-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8465",
+    "name": "Harper",
+    "thumb": "/art/hunters/hunter-8465-thumb.webp",
+    "portrait": "/art/hunters/hunter-8465-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8468",
+    "name": "Charlotte",
+    "thumb": "/art/hunters/hunter-8468-thumb.webp",
+    "portrait": "/art/hunters/hunter-8468-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8639",
+    "name": "Gina",
+    "thumb": "/art/hunters/hunter-8639-thumb.webp",
+    "portrait": "/art/hunters/hunter-8639-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-8919",
+    "name": "Isla Wright",
+    "thumb": "/art/hunters/hunter-8919-thumb.webp",
+    "portrait": "/art/hunters/hunter-8919-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-9334",
+    "name": "Thomas Andre",
+    "thumb": "/art/hunters/hunter-9334-thumb.webp",
+    "portrait": "/art/hunters/hunter-9334-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-9502",
+    "name": "Shimizu Akari",
+    "thumb": "/art/hunters/hunter-9502-thumb.webp",
+    "portrait": "/art/hunters/hunter-9502-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-10054",
+    "name": "Esil Radiru",
+    "thumb": "/art/hunters/hunter-10054-thumb.webp",
+    "portrait": "/art/hunters/hunter-10054-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-10583",
+    "name": "Tawata Kanae",
+    "thumb": "/art/hunters/hunter-10583-thumb.webp",
+    "portrait": "/art/hunters/hunter-10583-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-10998",
+    "name": "Goto Ryuji",
+    "thumb": "/art/hunters/hunter-10998-thumb.webp",
+    "portrait": "/art/hunters/hunter-10998-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-11455",
+    "name": "Seorin",
+    "thumb": "/art/hunters/hunter-11455-thumb.webp",
+    "portrait": "/art/hunters/hunter-11455-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-11782",
+    "name": "Cha Hae-In, the Pure Sword Princess",
+    "thumb": "/art/hunters/hunter-11782-thumb.webp",
+    "portrait": "/art/hunters/hunter-11782-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-12277",
+    "name": "Lennart Niermann",
+    "thumb": "/art/hunters/hunter-12277-thumb.webp",
+    "portrait": "/art/hunters/hunter-12277-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-12541",
+    "name": "MIYEON",
+    "thumb": "/art/hunters/hunter-12541-thumb.webp",
+    "portrait": "/art/hunters/hunter-12541-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-12542",
+    "name": "SHUHUA",
+    "thumb": "/art/hunters/hunter-12542-thumb.webp",
+    "portrait": "/art/hunters/hunter-12542-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-13041",
+    "name": "Sung Jinah",
+    "thumb": "/art/hunters/hunter-13041-thumb.webp",
+    "portrait": "/art/hunters/hunter-13041-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-13570",
+    "name": "YUQI",
+    "thumb": "/art/hunters/hunter-13570-thumb.webp",
+    "portrait": "/art/hunters/hunter-13570-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-13571",
+    "name": "MINNIE",
+    "thumb": "/art/hunters/hunter-13571-thumb.webp",
+    "portrait": "/art/hunters/hunter-13571-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-13572",
+    "name": "SOYEON",
+    "thumb": "/art/hunters/hunter-13572-thumb.webp",
+    "portrait": "/art/hunters/hunter-13572-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-14377",
+    "name": "Sung Il-Hwan",
+    "thumb": "/art/hunters/hunter-14377-thumb.webp",
+    "portrait": "/art/hunters/hunter-14377-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-15046",
+    "name": "Frieren",
+    "thumb": "/art/hunters/hunter-15046-thumb.webp",
+    "portrait": "/art/hunters/hunter-15046-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-15068",
+    "name": "Fern",
+    "thumb": "/art/hunters/hunter-15068-thumb.webp",
+    "portrait": "/art/hunters/hunter-15068-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-15047",
+    "name": "Stark",
+    "thumb": "/art/hunters/hunter-15047-thumb.webp",
+    "portrait": "/art/hunters/hunter-15047-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-15311",
+    "name": "Laura Walker",
+    "thumb": "/art/hunters/hunter-15311-thumb.webp",
+    "portrait": "/art/hunters/hunter-15311-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-15783",
+    "name": "Christopher Reed",
+    "thumb": "/art/hunters/hunter-15783-thumb.webp",
+    "portrait": "/art/hunters/hunter-15783-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-16030",
+    "name": "Son Kihoon",
+    "thumb": "/art/hunters/hunter-16030-thumb.webp",
+    "portrait": "/art/hunters/hunter-16030-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-16031",
+    "name": "Sian Halat",
+    "thumb": "/art/hunters/hunter-16031-thumb.webp",
+    "portrait": "/art/hunters/hunter-16031-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-16434",
+    "name": "Meri Laine",
+    "thumb": "/art/hunters/hunter-16434-thumb.webp",
+    "portrait": "/art/hunters/hunter-16434-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-16724",
+    "name": "Sugimoto Reiji",
+    "thumb": "/art/hunters/hunter-16724-thumb.webp",
+    "portrait": "/art/hunters/hunter-16724-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-17172",
+    "name": "Elena Renault",
+    "thumb": "/art/hunters/hunter-17172-thumb.webp",
+    "portrait": "/art/hunters/hunter-17172-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-17475",
+    "name": "\uc559\ud22c\uc548 \ub9c8\ub974\ud2f0\ub124\uc988",
+    "thumb": "/art/hunters/hunter-17475-thumb.webp",
+    "portrait": "/art/hunters/hunter-17475-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-18043",
+    "name": "Liu Zhigang",
+    "thumb": "/art/hunters/hunter-18043-thumb.webp",
+    "portrait": "/art/hunters/hunter-18043-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  },
+  {
+    "id": "hunter-18211",
+    "name": "Agnes Rivera",
+    "thumb": "/art/hunters/hunter-18211-thumb.webp",
+    "portrait": "/art/hunters/hunter-18211-portrait.webp",
+    "sourcePage": "https://sololeveling.netmarble.com/en/game"
+  }
+]

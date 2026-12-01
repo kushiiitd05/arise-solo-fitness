@@ -2,6 +2,8 @@
 
 Inspection date: 1 December 2026. Method: leanREA website workflow, fresh Chrome profile through Playwright, public HTML/DOM, anonymous network responses and targeted slices of the shipped JavaScript. No game-account sign-in was used.
 
+Subsequent downloaded-client inspection is documented separately in [Native client inspection](NATIVE_REA.md), including package hashes, Unity catalogue evidence and the limits of static findings.
+
 ## Observed
 
 - `/en/game` presents Story, Characters and Features entries. Selecting Story navigates to `/en/story`.

@@ -11,9 +11,10 @@ import {
 } from "@/lib/constants";
 import {
   LayoutDashboard, Ghost, Package, DoorOpen, Swords, Zap,
-  Settings2, Plus, Bell, X, Shield, Sparkles, Activity, Swords as SwordsIcon, Trophy, Users
+  Settings2, Plus, Bell, X, Shield, Sparkles, Activity, Swords as SwordsIcon, Trophy, Users, BookOpen
 } from "lucide-react";
 import MissionControl from "./MissionControl";
+import HunterCodex from "./HunterCodex";
 import { questExerciseType, questProgress } from "./missionProgress";
 import BossEvent from "./BossEvent";
 import ShadowArmy from "./ShadowArmy";
@@ -47,7 +48,7 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ state, dispatch, demoMode = false }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState<"STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA" | "GUILD">("STATUS");
+  const [activeTab, setActiveTab] = useState<"STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA" | "GUILD" | "ARCHIVE">("STATUS");
   const [showProfile, setShowProfile] = useState(false);
   const [showQuestBoard, setShowQuestBoard] = useState(false);
   const [showWorkout, setShowWorkout] = useState(false);
@@ -183,6 +184,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
     { id: "GATES", label: "GATES", icon: <DoorOpen size={20} /> },
     { id: "ARENA", label: "ARENA", icon: <Swords size={20} /> },
     { id: "GUILD", label: "GUILD", icon: <Users size={20} /> },
+    { id: "ARCHIVE", label: "ARCHIVE", icon: <BookOpen size={20} /> },
   ];
 
   const MOBILE_TABS = [
@@ -192,6 +194,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
     { id: "ARENA",   label: "ARENA",   icon: <Swords size={22} /> },
     { id: "SHADOWS", label: "SHADOWS", icon: <Ghost size={22} /> },
     { id: "GUILD",   label: "GUILD",   icon: <Users size={22} /> },
+    { id: "ARCHIVE", label: "ARCHIVE", icon: <BookOpen size={22} /> },
   ];
 
   // Rank color helper
@@ -481,7 +484,8 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
         {/* ── MAIN CONTENT ── */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 no-scrollbar pb-32">
           <AnimatePresence mode="wait">
-            {demoMode && !["STATUS", "SHADOWS", "GATES"].includes(activeTab) && (<section className="max-w-3xl mx-auto system-panel p-8 sm:p-12 text-center"><Shield className="mx-auto text-cyan-300 mb-5" size={38} /><h2 className="text-2xl text-white font-bold mb-3">Your next gate is waiting.</h2><p className="text-slate-400 leading-relaxed mb-6">Sign in to use {activeTab.toLowerCase()}, save your hunter online, and continue beyond the demo.</p><a href="/" className="inline-flex rounded-xl bg-cyan-300 text-slate-950 px-6 py-3 font-bold">Awaken your hunter</a><button onClick={() => setActiveTab("STATUS")} className="block mx-auto mt-5 text-sm text-violet-300">Return to mission control</button></section>)}
+            {demoMode && !["STATUS", "SHADOWS", "GATES", "ARCHIVE"].includes(activeTab) && (<section className="max-w-3xl mx-auto system-panel p-8 sm:p-12 text-center"><Shield className="mx-auto text-cyan-300 mb-5" size={38} /><h2 className="text-2xl text-white font-bold mb-3">Your next gate is waiting.</h2><p className="text-slate-400 leading-relaxed mb-6">Sign in to use {activeTab.toLowerCase()}, save your hunter online, and continue beyond the demo.</p><a href="/" className="inline-flex rounded-xl bg-cyan-300 text-slate-950 px-6 py-3 font-bold">Awaken your hunter</a><button onClick={() => setActiveTab("STATUS")} className="block mx-auto mt-5 text-sm text-violet-300">Return to mission control</button></section>)}
+            {activeTab === "ARCHIVE" && <HunterCodex state={state} onTrain={() => startMission()} />}
             {activeTab === "STATUS" && (
               <motion.div key="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto space-y-6 sm:space-y-10">
                 <MissionControl state={state} onTrain={startMission} onQuests={() => setShowQuestBoard(true)} onTrial={() => demoMode ? setShowProfile(true) : setShowTrial(true)} />
@@ -901,7 +905,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
             aria-label={`${tab.label.toLowerCase()} tab`}
             aria-current={activeTab === tab.id ? "page" : undefined}
             onClick={() => {
-              setActiveTab(tab.id as "STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA");
+              setActiveTab(tab.id as "STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA" | "GUILD" | "ARCHIVE");
               systemAudio?.playClick();
             }}
             className="flex-1 flex flex-col items-center py-3 gap-1 transition-all relative"
