@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">ARISE app icon — proposal</title>
+  <rect x="2" y="2" width="124" height="124" rx="27" fill="#0b1420" stroke="#344759" stroke-width="2"/>
+  <g transform="translate(16 16)">
+    <path fill="#91d9ed" d="M12 80 34 22 48 12v20l-5 5-16 43Z"/>
+    <path fill="#edf3f8" d="M84 80 62 22 48 12v20l5 5 16 43Z"/>
+    <path fill="#91d9ed" d="M36 55h24l5 13H31Z"/>
+  </g>
+</svg>

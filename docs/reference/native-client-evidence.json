@@ -226,5 +226,61 @@
     "Catalogue references do not imply downloaded assets",
     "Clip serialized time ranges do not establish runtime playback speed or transition duration",
     "Level-up clips were referenced in the catalogue but not available in the inspected boot bundle"
-  ]
+  ],
+  "followUp": {
+    "inspectionDate": "2026-12-01",
+    "controllerCount": 14,
+    "controllerNames": [
+      "HudHunterBtnSelectAnimator",
+      "Default_button_animator",
+      "Default_button_root_animator",
+      "UI_CommonUIBtn_HunterOrigin_Animator",
+      "UI_CommonUIMainBtn_Default_Animator",
+      "UI_CommonUIMainBtn_Negative_Animator",
+      "UI_CommonUIMainBtn_Special_Animator",
+      "UI_CommonUIVerticalTabMenu_Animation",
+      "UI_CommonUIVerticalTabMenu_Btn_Active_Animation",
+      "UI_ToastPopup_Animator",
+      "UI_Fx_LongTouchGauge_Animator",
+      "LobbyStageSelectPage",
+      "SeasonPassStepReward_Receive",
+      "Browser"
+    ],
+    "hunterSelectionController": {
+      "name": "HudHunterBtnSelectAnimator",
+      "stateMachines": 1,
+      "animationClipReferences": 3,
+      "selectedStateNames": [
+        "DefaultNothing",
+        "Select",
+        "Unselect"
+      ],
+      "selectedTransitions": [
+        "DefaultNothing -> Select",
+        "Select -> Unselect",
+        "Unselect -> Select"
+      ]
+    },
+    "selectedCombatMonsterShadowScriptReferences": 103,
+    "selectedAiTypes": [
+      "CharMonster",
+      "CharAiActionPatternData_Ex",
+      "CharAiActionPatternData",
+      "CharAiSearchPatternData_Ex",
+      "CharAiSearchPatternData",
+      "ShadowCorpsInfo",
+      "NpcAnimationControl"
+    ],
+    "selectedAiSerializedInstancesInBootBundle": 0,
+    "catalogueModelExamples": [
+      "Allon_Boss_Shadow_0.5.fbx",
+      "BlackShadowRazan_A.FBX",
+      "BlackShadowRazan_B.FBX",
+      "BlackShadowRazan_C.FBX",
+      "BlackShadowRazan_Elite_A.FBX",
+      "BlackShadowRazan_Elite_B.FBX",
+      "Ch0_SungJinWoo_With2NPC.fbx"
+    ],
+    "modelFilesDownloaded": false
+  }
 }
