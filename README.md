@@ -16,6 +16,8 @@ ARISE turns the next workout into a clear objective. Your hunter dashboard shows
 
 - **A mission you can act on.** Select a daily quest to open its matching workout and remaining target.
 - **Visible progression.** XP, levels, stat points and rank trials have distinct roles. A higher level does not silently replace a completed rank trial.
+- **A result you can follow.** Confirmed rewards fill the XP bar through each level, reveal earned stat points, and show daily-clear and trial milestones. Skip the animation, reduce motion, or mute the synthesized sound cues.
+- **A hunter field archive.** Browse 57 official character portraits, the app's 17-shadow roster and eight training arcs tied to your saved progress.
 - **Your training, your input.** Log reps manually or opt into the experimental camera counter. Manual reps are not labelled as camera-verified form.
 - **A world beyond the workout.** Cloud play includes shadows, inventory, boss raids, arena simulations, guilds and chapter progression.
 
@@ -39,6 +41,10 @@ For a saved cloud hunter, follow [the database and authentication setup](docs/SE
 ![Workout mission interface with manual rep controls](assets/readme/workout.png)
 
 ![Igris shadow preview with a distinct character illustration and summon action](assets/readme/shadows.png)
+
+![Searchable hunter archive with official character portraits](assets/readme/archive.png)
+
+[See the saved level-up result](assets/readme/progression.png) · [Read the native-client research](docs/NATIVE_REA.md)
 
 ## Under the hood
 
@@ -74,4 +80,4 @@ This is an unofficial fan project inspired by Solo Leveling. Character names and
 
 ## Visual references
 
-The illustrated interface uses official character and dungeon promotional artwork, with original fitness UI and motion. See [asset credits](docs/ASSETS.md) and the [public-site inspection notes](docs/REFERENCE_MAP.md). Image rights remain with their publishers; this is an unofficial fan project.
+The illustrated interface uses official character and dungeon promotional artwork, with original fitness UI and motion. See [asset credits](docs/ASSETS.md), [public-site inspection notes](docs/REFERENCE_MAP.md), and [downloaded native-client research](docs/NATIVE_REA.md). Image rights remain with their publishers; this is an unofficial fan project.

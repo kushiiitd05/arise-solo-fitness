@@ -6,6 +6,8 @@ This is an unofficial fan fitness project. Netmarble's game, its promotional art
 
 `public/art/sources.json` records every included file, original asset URL, source page, publisher, dimensions and SHA256. Local WebP derivatives preserve the original artwork; they are compressed for loading. Character and scene art is not generated.
 
+The hunter archive adds 57 official promotional character entries and 114 local WebPs (thumbnail and portrait per entry), approximately 4.8 MB combined. `public/art/hunters/sources.json` records their source URLs, dimensions and SHA256 hashes. The app does not infer combat stats or ownership from promotional artwork. Only Igris and Beru currently have sourced shadow portraits; the remaining roster entries use labelled symbols.
+
 | Asset | In the app |
 | --- | --- |
 | Sung Jinwoo portrait/full illustration | Daily mission, hunter avatar and awakening scene |

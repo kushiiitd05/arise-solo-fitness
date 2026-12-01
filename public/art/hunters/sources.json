@@ -1,0 +1,2173 @@
+{
+  "sourceEndpoint": "https://cms-api.netmarble.com/api/content/234",
+  "sourceCategory": "1130",
+  "observedOn": "2026-12-01",
+  "files": [
+    {
+      "file": "public/art/hunters/hunter-10054-portrait.webp",
+      "name": "Esil Radiru",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250116/f2y21737003801363.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "2349fe619dd1843dd53c6d8738aff65844ccc6abc7bb16f9642bbd60e209b32a",
+      "bytes": 91192
+    },
+    {
+      "file": "public/art/hunters/hunter-10054-thumb.webp",
+      "name": "Esil Radiru",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250116/4hgv1737003793785.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "ad98ed8764d2bb2f82862c61d7d37fed443ce3b362c912eab5b287db23b50035",
+      "bytes": 9106
+    },
+    {
+      "file": "public/art/hunters/hunter-10583-portrait.webp",
+      "name": "Tawata Kanae",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250219/k5yz1739935594661.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1130,
+        750
+      ],
+      "dimensions": [
+        1130,
+        750
+      ],
+      "sha256": "8578dcda1ebb78833ae998ed6841380b0c20a3519fc5dfd3f6b6c25a759c0320",
+      "bytes": 134144
+    },
+    {
+      "file": "public/art/hunters/hunter-10583-thumb.webp",
+      "name": "Tawata Kanae",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250219/7lvr1739935543784.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "5e1dfa73400e802cd7c0f6dbaf8df4b3c20e4c22e137970771d9c1f346795666",
+      "bytes": 8154
+    },
+    {
+      "file": "public/art/hunters/hunter-10998-portrait.webp",
+      "name": "Goto Ryuji",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250313/rj5r1741836296271.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "4608dd1bc4fe5dcd85dd7213cc4fd31d23d7d2acea4e9cb31b245c2bf7462fbd",
+      "bytes": 89674
+    },
+    {
+      "file": "public/art/hunters/hunter-10998-thumb.webp",
+      "name": "Goto Ryuji",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250313/fvrb1741835632692.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "fae80e48ddcabbd793ae6ce9a23dabc19376ac30ca5c268a86e70c50cec19d0e",
+      "bytes": 7764
+    },
+    {
+      "file": "public/art/hunters/hunter-11455-portrait.webp",
+      "name": "Seorin",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250410/6v3k1744249213855.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "805acbe6799caf9499c9caa39d2f1c1686e78b456edb4c9b8698f0d11098434c",
+      "bytes": 56218
+    },
+    {
+      "file": "public/art/hunters/hunter-11455-thumb.webp",
+      "name": "Seorin",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250410/unnq1744249201357.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "9eaa406c111466d0994d36d761b4f6b7a93475290290a44b0a7992a379c11386",
+      "bytes": 7556
+    },
+    {
+      "file": "public/art/hunters/hunter-11782-portrait.webp",
+      "name": "Cha Hae-In, the Pure Sword Princess",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250508/mhgk1746667047683.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "bcd161bc86d7355f7983cb5ef7ad5ceee7b32ed676ede976b66bbf3bd5fb100d",
+      "bytes": 93084
+    },
+    {
+      "file": "public/art/hunters/hunter-11782-thumb.webp",
+      "name": "Cha Hae-In, the Pure Sword Princess",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250508/dtqg1746667035809.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "5411af049412ba4d3e423276bca0febd5e0d431d1937a9e9f3eeae8871a5418e",
+      "bytes": 7332
+    },
+    {
+      "file": "public/art/hunters/hunter-12277-portrait.webp",
+      "name": "Lennart Niermann",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250605/3dzh1749093923461.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "e2985dcb4139d1b7fd7a473452ab7929511b3a3b7503e2e8989b9a85aea1600e",
+      "bytes": 55034
+    },
+    {
+      "file": "public/art/hunters/hunter-12277-thumb.webp",
+      "name": "Lennart Niermann",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250605/wfsj1749093916750.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "53f6acb819a05495c84f273d020a41b8abbe885a48a48ebb73ff6dd275928dbd",
+      "bytes": 7048
+    },
+    {
+      "file": "public/art/hunters/hunter-12541-portrait.webp",
+      "name": "MIYEON",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250703/dmti1751510264863.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "a153d931b76c7d96fd500c65393e280e765ccad475d1b2e6e570deee5e532fbe",
+      "bytes": 54210
+    },
+    {
+      "file": "public/art/hunters/hunter-12541-thumb.webp",
+      "name": "MIYEON",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250703/1l7b1751510254448.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "c293e9cf1f2e731bb98fa7d0de9d83c2204060e60048003d5fc4d64611be5f63",
+      "bytes": 7136
+    },
+    {
+      "file": "public/art/hunters/hunter-12542-portrait.webp",
+      "name": "SHUHUA",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250703/abie1751511693929.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "4713544a9265a5f8229492ce8c78b2c1c9da5113c2b91683e0cdd403471057e7",
+      "bytes": 60580
+    },
+    {
+      "file": "public/art/hunters/hunter-12542-thumb.webp",
+      "name": "SHUHUA",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250703/wrt71751511688197.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "dd0b88900424c28e0bbaa8675b6f0aaea8fe2e20a449ba4f618fbf530c966eb9",
+      "bytes": 8008
+    },
+    {
+      "file": "public/art/hunters/hunter-13041-portrait.webp",
+      "name": "Sung Jinah",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250731/8pjt1753925336898.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "7a1f9bcaff6c4af338c1745ba65e5b94e26325a6778cb0cc1fe13d32529bdedb",
+      "bytes": 78700
+    },
+    {
+      "file": "public/art/hunters/hunter-13041-thumb.webp",
+      "name": "Sung Jinah",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250731/zfyc1753925325757.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "4ce7bc50789995bab34fc05b9078c1489b8fb4a5389ff6d7f5748082459f37c3",
+      "bytes": 8384
+    },
+    {
+      "file": "public/art/hunters/hunter-13570-portrait.webp",
+      "name": "YUQI",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/nkzd1756349195327.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "5b1d8e588575aec9c94d48f1fae086207a803d6411e312edb6ed97d37582984e",
+      "bytes": 48304
+    },
+    {
+      "file": "public/art/hunters/hunter-13570-thumb.webp",
+      "name": "YUQI",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/yep51756349183826.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "484db69312429f0a85e8c1c10ddd18a4c0a9b9be90f98bb5b593a9d0e210d77d",
+      "bytes": 7010
+    },
+    {
+      "file": "public/art/hunters/hunter-13571-portrait.webp",
+      "name": "MINNIE",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/kwcr1756349516085.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "9972c5c04be1369b57109ab04963fa2f9014074ffd6f9393dfe3f2a56ea52f2a",
+      "bytes": 45904
+    },
+    {
+      "file": "public/art/hunters/hunter-13571-thumb.webp",
+      "name": "MINNIE",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/flom1756349510816.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "c039068a1596a7e9bfaddd65aa6d27e40cd8605d22b484fd39c30d3953a4b356",
+      "bytes": 6546
+    },
+    {
+      "file": "public/art/hunters/hunter-13572-portrait.webp",
+      "name": "SOYEON",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/x1iw1756349666672.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "251be6c90d7bf5317e233be19176b9d8b3f3b8fd570b45486ca980f7cce549f6",
+      "bytes": 71820
+    },
+    {
+      "file": "public/art/hunters/hunter-13572-thumb.webp",
+      "name": "SOYEON",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250828/3zit1756349661293.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "68e247811017fcfe21f89272d6459e608ec9f440d5b6b8f82664de450babb8b2",
+      "bytes": 9498
+    },
+    {
+      "file": "public/art/hunters/hunter-14377-portrait.webp",
+      "name": "Sung Il-Hwan",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250925/qelo1758767976259.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "991c1cd0e5d96485c1110d124894522206c3033e9a3a9138d658e4c6f33d2410",
+      "bytes": 84292
+    },
+    {
+      "file": "public/art/hunters/hunter-14377-thumb.webp",
+      "name": "Sung Il-Hwan",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20250925/jywd1758767967318.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "2c03ceefcb6ce55d475c4bc897efebefc8f19ab6b3f3cdb014cea6c3b90df446",
+      "bytes": 7456
+    },
+    {
+      "file": "public/art/hunters/hunter-15046-portrait.webp",
+      "name": "Frieren",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251029/kqxx1761705848761.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "b668dea134b219304641e1f5a964dc943b3434201df3ed18ef6da2a74ff7614f",
+      "bytes": 64776
+    },
+    {
+      "file": "public/art/hunters/hunter-15046-thumb.webp",
+      "name": "Frieren",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251029/hmza1761705111884.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d7d6a7e9d21c864deb5e9e1b01393b63a6e0caa7fa374b0e0eab5c973dcf5c97",
+      "bytes": 8292
+    },
+    {
+      "file": "public/art/hunters/hunter-15047-portrait.webp",
+      "name": "Stark",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251031/vqvv1761899541216.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "92b02bd0ef0c171e309051c56b805c9db608b2f4084635f7518730912da213b7",
+      "bytes": 51546
+    },
+    {
+      "file": "public/art/hunters/hunter-15047-thumb.webp",
+      "name": "Stark",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251031/g7231761895615369.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d8cae490ea2788c69b164132b41a44abda0aecc95df3143f414148dd13167516",
+      "bytes": 8536
+    },
+    {
+      "file": "public/art/hunters/hunter-15068-portrait.webp",
+      "name": "Fern",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251105/lsjf1762307923447.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "7d4cf8842b87221db7de3a7c12ce5b7dcf58c5335a9d4fd7caa749abaf4c2990",
+      "bytes": 42282
+    },
+    {
+      "file": "public/art/hunters/hunter-15068-thumb.webp",
+      "name": "Fern",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251105/e4lx1762307906749.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "ba0d6165cd9bbd4693f156ed8b8aed8d183e7b2156da836b877fd4d4d55776ca",
+      "bytes": 6324
+    },
+    {
+      "file": "public/art/hunters/hunter-15311-portrait.webp",
+      "name": "Laura Walker",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251120/jlxq1763602213444.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "f4d6dc72582935d8f03571562dffc5121f05be4b1441a628316c57f5c34b0f47",
+      "bytes": 68924
+    },
+    {
+      "file": "public/art/hunters/hunter-15311-thumb.webp",
+      "name": "Laura Walker",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251120/hz0v1763602202579.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "b6b5545357db171c61ddc1ec27fcfbcbcbf045dc2200908b76b431a8e9ac4fed",
+      "bytes": 7392
+    },
+    {
+      "file": "public/art/hunters/hunter-15783-portrait.webp",
+      "name": "Christopher Reed",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251218/rf1z1766024935045.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "d2d05987a793dad8e866a4cecb17515b88a9834362e510b429593338a1c2b4e1",
+      "bytes": 58582
+    },
+    {
+      "file": "public/art/hunters/hunter-15783-thumb.webp",
+      "name": "Christopher Reed",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20251218/6zux1766024921926.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "b7374dda5cc9ba4a9320060e4f9ddd56b0e0008f32b09fcc0a84f14acaaa8c20",
+      "bytes": 7632
+    },
+    {
+      "file": "public/art/hunters/hunter-16030-portrait.webp",
+      "name": "Son Kihoon",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260114/wyx41768383530829.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "9729a5e6209ca8fd2f8eab2dbe68df3868cdb3f89a04a6efa24c7d233b86adc8",
+      "bytes": 68916
+    },
+    {
+      "file": "public/art/hunters/hunter-16030-thumb.webp",
+      "name": "Son Kihoon",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260114/yjp81768383518692.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "c1e59d5279e884dfd721e66ffe37b4ce22f86ae9ccb2ed251228df3cf46fa2be",
+      "bytes": 8646
+    },
+    {
+      "file": "public/art/hunters/hunter-16031-portrait.webp",
+      "name": "Sian Halat",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260114/70jy1768386260863.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "6262c823685b5fbad57218ce2995c162c3113ab6db2ca9b8b7186af9e723d2a7",
+      "bytes": 168958
+    },
+    {
+      "file": "public/art/hunters/hunter-16031-thumb.webp",
+      "name": "Sian Halat",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260114/1pfk1768386249063.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "ba7b7f12c81e829085eea8fd25ccf67f7a8647a8a700f25969caa6bf45e45dcb",
+      "bytes": 8492
+    },
+    {
+      "file": "public/art/hunters/hunter-16434-portrait.webp",
+      "name": "Meri Laine",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260212/tn3y1770872829129.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "1423dff2ba3ce68abb9578bd225ed0c1ec74e5f1b1acb7702a88ca40bb2801b4",
+      "bytes": 114812
+    },
+    {
+      "file": "public/art/hunters/hunter-16434-thumb.webp",
+      "name": "Meri Laine",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260210/pgvx1770715410123.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "f821f33f2ebff32e1ad3ee6ff8899391038be868d184caa04500c2e8fa5eb5dc",
+      "bytes": 8792
+    },
+    {
+      "file": "public/art/hunters/hunter-16724-portrait.webp",
+      "name": "Sugimoto Reiji",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260310/xctc1773140029766.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "b52b2029e138d0874db5470e58b02789e32719d05b0cd0d82c6e2ba3688b0005",
+      "bytes": 67160
+    },
+    {
+      "file": "public/art/hunters/hunter-16724-thumb.webp",
+      "name": "Sugimoto Reiji",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260310/gywt1773139996292.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "42df0b5d96bdcfe5f6b12f5de344d9b1e0fb983c35025ed414bee3dc2d3c7882",
+      "bytes": 7508
+    },
+    {
+      "file": "public/art/hunters/hunter-17172-portrait.webp",
+      "name": "Elena Renault",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260408/j6yh1775633787108.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "b05ac851590774ee78de19e037b82cc3248d5f098a2f7c37e464b148c904dde9",
+      "bytes": 66996
+    },
+    {
+      "file": "public/art/hunters/hunter-17172-thumb.webp",
+      "name": "Elena Renault",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260408/gndp1775633772150.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "0331ee3ad900fc71359d62ab32a7d51e1de72aea8e0244b7f962c3bd53d3dde3",
+      "bytes": 6784
+    },
+    {
+      "file": "public/art/hunters/hunter-17475-portrait.webp",
+      "name": "\uc559\ud22c\uc548 \ub9c8\ub974\ud2f0\ub124\uc988",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260507/0vwb1778118000974.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "23762261fe523bb095e5fcc13149bbac327a0a9fdf79bb7ccf0c6ab3ad4f5cb5",
+      "bytes": 125582
+    },
+    {
+      "file": "public/art/hunters/hunter-17475-thumb.webp",
+      "name": "\uc559\ud22c\uc548 \ub9c8\ub974\ud2f0\ub124\uc988",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260507/th4s1778117991268.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d033e0f6f0cc5caf3fc11303420520683dc95b65e23a735f202bfeb845b5e0ea",
+      "bytes": 10786
+    },
+    {
+      "file": "public/art/hunters/hunter-18043-portrait.webp",
+      "name": "Liu Zhigang",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260602/enat1780387876566.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "866a4a0ef88116f0cfac230c1633ba6e4c0b90dcd4e503c1ba624c98a8fb8d2f",
+      "bytes": 133564
+    },
+    {
+      "file": "public/art/hunters/hunter-18043-thumb.webp",
+      "name": "Liu Zhigang",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260602/ojjz1780387862313.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "79bed8d3adeec7c125a513313f1ad08b785b4d26b8b65678ed76625561cb42a4",
+      "bytes": 8244
+    },
+    {
+      "file": "public/art/hunters/hunter-18211-portrait.webp",
+      "name": "Agnes Rivera",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260702/kqoc1782964398369.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "edd719166cc80b7a3a85f48ae19fa29c003da6f337789783e13a80095a8b4a84",
+      "bytes": 57404
+    },
+    {
+      "file": "public/art/hunters/hunter-18211-thumb.webp",
+      "name": "Agnes Rivera",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20260702/8v4s1782964381100.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "43ee0c1bc4f84bb36bcacb7792ad8646d1c0d26e670db2851298d4f1d1301df0",
+      "bytes": 7266
+    },
+    {
+      "file": "public/art/hunters/hunter-4905-portrait.webp",
+      "name": "Sung Jinwoo (S-Rank)",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240528/pnhn1716890389991.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "209d9740423a5c67f770c22513c817e80452d84134aff1435b49f9d42025e65e",
+      "bytes": 69486
+    },
+    {
+      "file": "public/art/hunters/hunter-4905-thumb.webp",
+      "name": "Sung Jinwoo (S-Rank)",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240528/2z8k1716889221476.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "2351077cccfdbe58b30fb78aab735b235978cd3c1f98dab9eed8b32a506ca54e",
+      "bytes": 8004
+    },
+    {
+      "file": "public/art/hunters/hunter-4906-portrait.webp",
+      "name": "Cha Hae-In",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/qmpo1684747031613.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "ca7bbaedd26c1d64eb140fba8f228a7b8eb1b87292bfdb346dd71f740747ebac",
+      "bytes": 67552
+    },
+    {
+      "file": "public/art/hunters/hunter-4906-thumb.webp",
+      "name": "Cha Hae-In",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/gb9h1684747022087.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d9183c291f286ba06e3650f5f5ff117788bccf08f80a34e1ddae8096144df3d6",
+      "bytes": 8852
+    },
+    {
+      "file": "public/art/hunters/hunter-4907-portrait.webp",
+      "name": "Choi Jong-In",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/n1mc1684748223933.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "92d4ec8de9bb4362a26cad986d506b246021d0ffa8e2d12ab702f056ad1642bc",
+      "bytes": 76440
+    },
+    {
+      "file": "public/art/hunters/hunter-4907-thumb.webp",
+      "name": "Choi Jong-In",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/j6ig1684748208300.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d79988cb929357cab42343d22af9d60ef060a4c12cd4cd4ed8cfda4d3aa70dbd",
+      "bytes": 9440
+    },
+    {
+      "file": "public/art/hunters/hunter-4908-portrait.webp",
+      "name": "Baek Yoonho",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/wsm81704353592638.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "7042098490d9a80d4b70357858f7dbc4a591d62368741deffdd81f8f9b38f937",
+      "bytes": 63106
+    },
+    {
+      "file": "public/art/hunters/hunter-4908-thumb.webp",
+      "name": "Baek Yoonho",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/kwvj1704353614467.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "13d49627d840162d15c2def3246e2d25611eb4251fd56a22c5cc6d183073d18e",
+      "bytes": 7452
+    },
+    {
+      "file": "public/art/hunters/hunter-4909-portrait.webp",
+      "name": "Lim Tae-Gyu",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230116/anj41673857542215.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "a4b8c46d175ba54efe4e0c6ea64d31b0560d9c35039c27035ba0439727ef6886",
+      "bytes": 101972
+    },
+    {
+      "file": "public/art/hunters/hunter-4909-thumb.webp",
+      "name": "Lim Tae-Gyu",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230116/iawy1673857507578.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d2eae34586d4f13411b2835697d039890594cf8274f684dd4aebff74aea60a56",
+      "bytes": 10252
+    },
+    {
+      "file": "public/art/hunters/hunter-4910-portrait.webp",
+      "name": "Kim Chul",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20221124/nr6o1669281764760.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "ad5be3fd375ce7fbf04d4ae207c88f219ec0df3333aa0924fd31fc3745a29e6f",
+      "bytes": 105100
+    },
+    {
+      "file": "public/art/hunters/hunter-4910-thumb.webp",
+      "name": "Kim Chul",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20221124/kacg1669277370288.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "b5047a6244391b0f7ff03bf619d26e3c972f7a47635815367e6eef4dc3090fe4",
+      "bytes": 12034
+    },
+    {
+      "file": "public/art/hunters/hunter-4911-portrait.webp",
+      "name": "Park Heejin",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/2uym1704353690571.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "1e50325bc60d83c89bfade58f90dc329b6149e3a46f72436a86dc810d460728d",
+      "bytes": 72830
+    },
+    {
+      "file": "public/art/hunters/hunter-4911-thumb.webp",
+      "name": "Park Heejin",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/rz641704353684162.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "f6d3f38e4683ba3f2ddf00fc0be7da9b0b9cff6506f9c9afaf73a7be4469f16b",
+      "bytes": 8162
+    },
+    {
+      "file": "public/art/hunters/hunter-4912-portrait.webp",
+      "name": "Lee Joohee",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/vswn1704353643473.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "4c1ffa373ec625ff389bf9a236c7f3c58604a71a331fba4ab5cceea7fe38558a",
+      "bytes": 57570
+    },
+    {
+      "file": "public/art/hunters/hunter-4912-thumb.webp",
+      "name": "Lee Joohee",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240104/lgwu1704353636090.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "ea712a7df6c1b73b29c3aa501073c624492207cab15574fd3e270b350b4dbf4c",
+      "bytes": 7710
+    },
+    {
+      "file": "public/art/hunters/hunter-4913-portrait.webp",
+      "name": "Kang Taeshik",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230524/xgqg1684911917221.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "c249b37767bcf261dacc99d01547367408674601533516ee15af401c52a6ff3a",
+      "bytes": 60494
+    },
+    {
+      "file": "public/art/hunters/hunter-4913-thumb.webp",
+      "name": "Kang Taeshik",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20230522/zdxp1684748316650.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "61139e619ddf209537d8cba181ed5fc45e39aa955d241fbe0b38b20c6fe52d20",
+      "bytes": 7234
+    },
+    {
+      "file": "public/art/hunters/hunter-4914-portrait.webp",
+      "name": "Yoo Jinho",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20221124/zi001669280423299.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "87da5ebc8f1d1f2dc7959c1ca69099750f1ea26725acf2d6f1b27403bac3a2ba",
+      "bytes": 85770
+    },
+    {
+      "file": "public/art/hunters/hunter-4914-thumb.webp",
+      "name": "Yoo Jinho",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20221124/1v7f1669280430283.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        130,
+        360
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "25425eed7c5fa797ec2f6bbaee754f685e37786b63ba1ca97cd18114f9f32d0f",
+      "bytes": 9980
+    },
+    {
+      "file": "public/art/hunters/hunter-6682-portrait.webp",
+      "name": "Woo Jinchul",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/fwwf1701756881425.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "ec5facc6fb03709492f87936cfd8017c1c9435dfce9947feb0fb931f051a8521",
+      "bytes": 59538
+    },
+    {
+      "file": "public/art/hunters/hunter-6682-thumb.webp",
+      "name": "Woo Jinchul",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/jq5w1701756874133.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "e0b0f8b424193cf8357e2358d3679808af2d1a1eccda1733c48738c4e5ba6fa6",
+      "bytes": 7440
+    },
+    {
+      "file": "public/art/hunters/hunter-6683-portrait.webp",
+      "name": "Han Song-Yi",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/uyz81701757333899.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "de4af299c5171fe7b40a04689bb0b1c594160f55492480407a835d9f4e4a9128",
+      "bytes": 34678
+    },
+    {
+      "file": "public/art/hunters/hunter-6683-thumb.webp",
+      "name": "Han Song-Yi",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/lsm41701757219883.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "204f0a6296e44813bc659ca7edf426f16a2e15c4e54363fde8d2eea8ec887f16",
+      "bytes": 6002
+    },
+    {
+      "file": "public/art/hunters/hunter-6684-portrait.webp",
+      "name": "Min Byung-Gu",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/gep41701760049308.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "3b0cc399513ee3ec167252cc932a1028fc6d6481d66f37a8ef7213798e1a4760",
+      "bytes": 94050
+    },
+    {
+      "file": "public/art/hunters/hunter-6684-thumb.webp",
+      "name": "Min Byung-Gu",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/majd1701760039071.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "a893b179f53c58f02ef6dfe77c26d7cafa97e7573645385a56a9f73412dc0cf2",
+      "bytes": 9062
+    },
+    {
+      "file": "public/art/hunters/hunter-6685-portrait.webp",
+      "name": "Hwang Dongsoo",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/lyji1701763279994.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "064b7ba7816964b92b1a6f0ba5b9e08c4383466b7ec21df02e2fe9a31624ad5a",
+      "bytes": 59040
+    },
+    {
+      "file": "public/art/hunters/hunter-6685-thumb.webp",
+      "name": "Hwang Dongsoo",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/lrav1701763275328.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "93f9177afb34da6c6af3f27efd8feecfb96171b44ea27d11a54ede75356a58e1",
+      "bytes": 7442
+    },
+    {
+      "file": "public/art/hunters/hunter-6686-portrait.webp",
+      "name": "Hwang Dongsuk",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/zpjn1701765495787.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "024d9b428d632bb6ef802eedf2866b3f3b9696e161be7b40bff4af635e7645dd",
+      "bytes": 68796
+    },
+    {
+      "file": "public/art/hunters/hunter-6686-thumb.webp",
+      "name": "Hwang Dongsuk",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/18kx1701765490646.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "17ee46bc0404eed146b3550fc8a6afc4ee997fbb7a3518b91c1e6831d65a98e8",
+      "bytes": 8546
+    },
+    {
+      "file": "public/art/hunters/hunter-6687-portrait.webp",
+      "name": "Lee Bora",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/grnl1701765831768.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "862430e9b12c144a5bccc7914d569bbfebaaa975eb83cb2c0ccf5078ffd740a5",
+      "bytes": 75168
+    },
+    {
+      "file": "public/art/hunters/hunter-6687-thumb.webp",
+      "name": "Lee Bora",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/pdvj1701765798506.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "272c7a629603cca5c1fc45263f55e4bd0e976c13e792767cfb67818d0f8a9cb2",
+      "bytes": 6984
+    },
+    {
+      "file": "public/art/hunters/hunter-6688-portrait.webp",
+      "name": "Kim Sangshik",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/up0q1701766123026.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "7e55988f1b5670d0290160a0b645a2bd22965fa15e1365be4d55900587140a6b",
+      "bytes": 61504
+    },
+    {
+      "file": "public/art/hunters/hunter-6688-thumb.webp",
+      "name": "Kim Sangshik",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/lxed1701766117757.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "9353908645922fbb04dc09bd22923fcedcbede6532da70ac7a5eaca4738cbc97",
+      "bytes": 7506
+    },
+    {
+      "file": "public/art/hunters/hunter-6689-portrait.webp",
+      "name": "Song Chiyul",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/f3a81701766461852.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "c55cbfff5587718c5253487399e306662d739ba7cb73b993229636ce80fe2939",
+      "bytes": 61840
+    },
+    {
+      "file": "public/art/hunters/hunter-6689-thumb.webp",
+      "name": "Song Chiyul",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20231205/bxf41701766457564.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "b91307b2de6bc8c502eca71cd21c36e9d8795f8d79d273be2638ecc0b9d944c2",
+      "bytes": 8070
+    },
+    {
+      "file": "public/art/hunters/hunter-7076-portrait.webp",
+      "name": "Jo Kyuhwan",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240305/dnzy1709641233820.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "0c1485d6da1d045869c24ec90cca9d566fb9c3a919c13151e864092e66252e98",
+      "bytes": 75572
+    },
+    {
+      "file": "public/art/hunters/hunter-7076-thumb.webp",
+      "name": "Jo Kyuhwan",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240305/l4ly1709641226577.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "dffcdff9efa7fafd4c6943f4a49ca0b66d81c9e878065648b7ad2c103463103f",
+      "bytes": 7752
+    },
+    {
+      "file": "public/art/hunters/hunter-7081-portrait.webp",
+      "name": "Emma Laurent",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240306/plz91709687839068.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "f405c326b0d2daf6406e92fbc8037870dc6d9b2a68266c8c4bc59a5765e7f45e",
+      "bytes": 68980
+    },
+    {
+      "file": "public/art/hunters/hunter-7081-thumb.webp",
+      "name": "Emma Laurent",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240306/feru1709687832569.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "c6175c424142400dee5146e1a7fff8500e27d83dd0b03634d632ca5ed5c656d0",
+      "bytes": 9976
+    },
+    {
+      "file": "public/art/hunters/hunter-7766-portrait.webp",
+      "name": "Alicia Blanche",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240528/k3cv1716878064441.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "a47a7ccc78930c35653672216da23c61c8a5de81950e9242abd88e746f8994c5",
+      "bytes": 69690
+    },
+    {
+      "file": "public/art/hunters/hunter-7766-thumb.webp",
+      "name": "Alicia Blanche",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240528/rvam1716877957786.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "d93536b79be5a2815107bb743c7278a12f8b969d5712d4fedc5c1a3eabdd9ab2",
+      "bytes": 8818
+    },
+    {
+      "file": "public/art/hunters/hunter-7854-portrait.webp",
+      "name": "Meilin Fisher",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240618/3w4m1718694390752.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "cfb6c162e60e8e26694e89d06b864847929a0eef39d3d7e5020890acefc2ffdf",
+      "bytes": 67106
+    },
+    {
+      "file": "public/art/hunters/hunter-7854-thumb.webp",
+      "name": "Meilin Fisher",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240618/gduh1718694379112.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "24ec21ab94d6c28543a0ab3e47a4306ca6ccca42bcd5bfbb1405749d58bc9d7e",
+      "bytes": 7328
+    },
+    {
+      "file": "public/art/hunters/hunter-7952-portrait.webp",
+      "name": "Yoo Soohyun",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240709/jg9l1720516471961.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "452cc0b56d30563b42062e6d678d1813dfe9cc2619be3d5b0b8fa7c7934c6817",
+      "bytes": 60818
+    },
+    {
+      "file": "public/art/hunters/hunter-7952-thumb.webp",
+      "name": "Yoo Soohyun",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240709/mrfg1720516461859.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "2081d16d8fca42c94f9e85f94b7c2b397e58a5b46d773cdb11f2a862713ef0b4",
+      "bytes": 8096
+    },
+    {
+      "file": "public/art/hunters/hunter-8094-portrait.webp",
+      "name": "Amamiya Mirei",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240731/ypox1722394089510.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "d653f9062290bf7828be852fff69d84bfeb39287b78b52d370673f3a370136f6",
+      "bytes": 81036
+    },
+    {
+      "file": "public/art/hunters/hunter-8094-thumb.webp",
+      "name": "Amamiya Mirei",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240731/kzbi1722394033754.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "4442b705721f583385cbf9cf2940e4fbfdd69d64723f882125bfc651ea8ecc6f",
+      "bytes": 8322
+    },
+    {
+      "file": "public/art/hunters/hunter-8268-portrait.webp",
+      "name": "Han Se-Mi",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240822/glrw1724291350433.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "46739fc79aca64b6580284fd0326943bbf75fac07c71c76a3b691122c678a72f",
+      "bytes": 79700
+    },
+    {
+      "file": "public/art/hunters/hunter-8268-thumb.webp",
+      "name": "Han Se-Mi",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240822/zjgf1724291343350.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "014acb938ad6f823d86dbf025cbb5d99ddd695eaaefae46044afd3eed77c428c",
+      "bytes": 7500
+    },
+    {
+      "file": "public/art/hunters/hunter-8465-portrait.webp",
+      "name": "Harper",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240920/ckvz1726808893091.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "22623fa2db57ccba3f9cc961ba48243049456f8be42be300af4c952add5deade",
+      "bytes": 107136
+    },
+    {
+      "file": "public/art/hunters/hunter-8465-thumb.webp",
+      "name": "Harper",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240920/rmvl1726808885277.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "9e20a5ce4f8eed8843b433df1c752c5e9e521669bde88076e4c11c7ebc290eef",
+      "bytes": 8178
+    },
+    {
+      "file": "public/art/hunters/hunter-8468-portrait.webp",
+      "name": "Charlotte",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240920/fo3a1726812855163.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "71c92d05d0239972b472ca6419925c7e2d7879816b276f11d21cb929fd64117a",
+      "bytes": 71410
+    },
+    {
+      "file": "public/art/hunters/hunter-8468-thumb.webp",
+      "name": "Charlotte",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20240920/z8jr1726812845928.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "cfc4f9c1041e7bb972485b03592f7a19152bda11e226e528966551916691de72",
+      "bytes": 8564
+    },
+    {
+      "file": "public/art/hunters/hunter-8639-portrait.webp",
+      "name": "Gina",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241010/8o081728526744187.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "5c93c42e257e1bfa8a989dfce8a658af816292ae3121e96003f5059cbfea17ec",
+      "bytes": 79760
+    },
+    {
+      "file": "public/art/hunters/hunter-8639-thumb.webp",
+      "name": "Gina",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241010/uqnf1728526413797.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "2e4251fd436a8f5e6f3ffe9c2be78e6d5e25aad9fdaf5a3bcbce0271d396be21",
+      "bytes": 7206
+    },
+    {
+      "file": "public/art/hunters/hunter-8919-portrait.webp",
+      "name": "Isla Wright",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241031/sy541730351170775.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "4ef2a8ecdeaf2309d094890f764c430d6aec70c09a2a1a9aac4983aa95d98cc2",
+      "bytes": 80668
+    },
+    {
+      "file": "public/art/hunters/hunter-8919-thumb.webp",
+      "name": "Isla Wright",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241031/whfi1730351163683.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "43c2ffd4197b9e3f7072ab71e5c5c6831065d8d5c12abadbec279b8e40759a19",
+      "bytes": 7958
+    },
+    {
+      "file": "public/art/hunters/hunter-9334-portrait.webp",
+      "name": "Thomas Andre",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241128/uuuq1732758987067.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "22d7fcb36124227bedb709fcbe74031213f892bf6529b6bb2da8c4e4720d2adc",
+      "bytes": 93948
+    },
+    {
+      "file": "public/art/hunters/hunter-9334-thumb.webp",
+      "name": "Thomas Andre",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241128/f3yj1732758894653.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "8eb17952a72f0a3d28e4b198091d559e20cdea6214ee55bae7794d74b4c31303",
+      "bytes": 9946
+    },
+    {
+      "file": "public/art/hunters/hunter-9502-portrait.webp",
+      "name": "Shimizu Akari",
+      "kind": "portrait",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241219/xqpg1734593146247.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        1400,
+        930
+      ],
+      "dimensions": [
+        1200,
+        797
+      ],
+      "sha256": "43ef2a4e7f797ec21adede9b1527270196a7a2058efbb547a75b66511ca2b7de",
+      "bytes": 59034
+    },
+    {
+      "file": "public/art/hunters/hunter-9502-thumb.webp",
+      "name": "Shimizu Akari",
+      "kind": "thumb",
+      "source": "https://sgimage.netmarble.com/images/netmarble/sololv/20241219/iuvs1734593136871.png",
+      "sourcePage": "https://sololeveling.netmarble.com/en/game",
+      "publisher": "Netmarble; DUBU (REDICE STUDIO), Chugong, h-goon / D&C MEDIA. Guest character rights remain with their respective owners.",
+      "usage": "Unofficial fan reference. No open-source license claimed for artwork.",
+      "originalDimensions": [
+        225,
+        622
+      ],
+      "dimensions": [
+        94,
+        260
+      ],
+      "sha256": "b12676b2f984446bf2d1a15eb10e31cd04ac1de0ed16d7ec51fc0125e67e6fd5",
+      "bytes": 7350
+    }
+  ]
+}

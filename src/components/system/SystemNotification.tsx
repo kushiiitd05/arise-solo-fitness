@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Notification } from "@/lib/gameReducer";
 import { clsx, type ClassValue } from "clsx";
@@ -29,11 +29,14 @@ function NotifItem({ n, onDismiss }: { n: Notification; onDismiss: (id: string) 
   const isUrgent = n.title.includes("URGENT") || n.title.includes("PENALTY");
   const duration = isUrgent ? null : (DISMISS_DURATIONS[n.type] ?? 5000);
 
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => { dismissRef.current = onDismiss; }, [onDismiss]);
+
   useEffect(() => {
     if (!duration) return; // URGENT: no auto-dismiss
-    const t = setTimeout(() => onDismiss(n.id), duration);
+    const t = setTimeout(() => dismissRef.current(n.id), duration);
     return () => clearTimeout(t);
-  }, [n.id, duration, onDismiss]);
+  }, [n.id, duration]);
 
   const isLevelUp = n.type === "LEVELUP" || n.title.includes("LEVEL");
   const isShadow = n.type === "SHADOW" || n.type === "CHAPTER";

@@ -1,4 +1,5 @@
 "use client";
+import type { gameReducer } from "@/lib/gameReducer";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { X, CheckCircle2 } from "lucide-react";
@@ -12,7 +13,7 @@ import { supabase } from "@/lib/supabase";
 
 interface RankTrialEngineProps {
   state: GameState;
-  dispatch: React.Dispatch<any>;
+  dispatch: React.Dispatch<Parameters<typeof gameReducer>[1]>;
   onClose: () => void;
   onTrialPass: (result: {
     oldRank: string;
@@ -22,7 +23,7 @@ interface RankTrialEngineProps {
   }) => void;
 }
 
-type TrialPhase = "intro" | "active" | "failed" | "passed";
+type TrialPhase = "intro" | "active" | "submitting" | "sync-error" | "failed" | "passed";
 
 // ── XP BONUS LOOKUP ──────────────────────────────────────────
 
@@ -57,6 +58,9 @@ export default function RankTrialEngine({
   const [isRunning, setIsRunning] = useState(false);
   const [showAbandonConfirm, setShowAbandonConfirm] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const submittingRef = useRef(false);
+  const [syncMessage, setSyncMessage] = useState("");
+  const [cooldownDate, setCooldownDate] = useState<string | null>(null);
 
   // Derive next rank info
   const nextInfo = useMemo(
@@ -98,9 +102,8 @@ export default function RankTrialEngine({
   const handleExerciseComplete = () => {
     const next = exerciseIndex + 1;
     if (next >= 4) {
-      setTrialPhase("passed");
       setIsRunning(false);
-      handleTrialPass();
+      void handleTrialPass();
     } else {
       setExerciseIndex(next);
       setCurrentReps(0);
@@ -121,11 +124,13 @@ export default function RankTrialEngine({
   };
 
   const handleTrialPass = async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setTrialPhase("submitting");
+    setSyncMessage("");
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Sign in again, then retry saving your completed trial.");
       const res = await fetch("/api/rank/advance", {
         method: "POST",
         headers: {
@@ -136,6 +141,7 @@ export default function RankTrialEngine({
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        setTrialPhase("passed");
         const xpBonus = RANK_ADVANCE_XP[state.user.rank] ?? 1_000;
         // Update client state with new rank from server response
         dispatch({ type: "SET_USER", payload: {
@@ -155,40 +161,40 @@ export default function RankTrialEngine({
           statPoints: data.statPoints ?? 5,
         });
       } else {
-        // Server rejected — treat as failure
-        handleTrialFail();
+        throw new Error(data.error || "Your completed trial could not be saved. Retry when your connection is restored.");
       }
-    } catch {
-      handleTrialFail();
+    } catch (error) {
+      // Transport/auth/validation errors do not turn completed exercises into a
+      // failed trial, and must never send a failure/cooldown request.
+      setTrialPhase("sync-error");
+      setSyncMessage(error instanceof Error ? error.message : "Your completed trial could not be saved. Please retry.");
+    } finally {
+      submittingRef.current = false;
     }
   };
 
   const handleTrialFail = async () => {
     setTrialPhase("failed");
     setIsRunning(false);
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session) {
-      // Record failure timestamp — POST with trialPassed: false
-      await fetch("/api/rank/advance", {
+    setSyncMessage("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Sign in again to record the abandoned trial.");
+      const response = await fetch("/api/rank/advance", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ trialPassed: false, expectedRank: state.user.rank }),
       });
+      if (!response.ok) throw new Error("The abandoned trial could not be recorded. Please retry.");
+      setCooldownDate(new Date(Date.now() + 24 * 3600 * 1000).toLocaleString());
+      dispatch({ type: "ADD_NOTIFICATION", payload: {
+        type: "SYSTEM", title: "TRIAL FAILED", body: "Trial failed. Cooldown: 24h.", icon: "❌",
+      } });
+      return true;
+    } catch (error) {
+      setSyncMessage(error instanceof Error ? error.message : "The abandoned trial could not be recorded. Please retry.");
+      return false;
     }
-    dispatch({
-      type: "ADD_NOTIFICATION",
-      payload: {
-        type: "SYSTEM",
-        title: "TRIAL FAILED",
-        body: "Trial failed. Cooldown: 24h.",
-        icon: "❌",
-      },
-    });
   };
 
   // ── RENDER ───────────────────────────────────────────────
@@ -198,8 +204,6 @@ export default function RankTrialEngine({
     activeTarget && activeTarget.target > 0
       ? Math.min(1, currentReps / activeTarget.target)
       : 0;
-
-  const cooldownDate = new Date(Date.now() + 24 * 3600 * 1000).toLocaleString();
 
   return (
     <motion.div
@@ -218,8 +222,9 @@ export default function RankTrialEngine({
       >
         {/* Abandon button */}
         <button
-          aria-label="Abandon Trial"
-          onClick={() => setShowAbandonConfirm(true)}
+          aria-label={trialPhase === "sync-error" || trialPhase === "passed" ? "Close trial" : "Abandon Trial"}
+          disabled={trialPhase === "submitting"}
+          onClick={() => trialPhase === "sync-error" || trialPhase === "passed" ? onClose() : setShowAbandonConfirm(true)}
           className="absolute top-6 right-6 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#EF4444] hover:text-white transition-colors"
         >
           <X size={24} />
@@ -251,7 +256,7 @@ export default function RankTrialEngine({
           {trialTargets.map((ex, i) => {
             const isActive = trialPhase === "active" && i === exerciseIndex;
             const isDone =
-              trialPhase === "passed" ||
+              ["passed", "submitting", "sync-error"].includes(trialPhase) ||
               (trialPhase === "active" && i < exerciseIndex) ||
               exerciseReps[i] >= ex.target;
             const repCount = i === exerciseIndex ? currentReps : exerciseReps[i];
@@ -336,6 +341,14 @@ export default function RankTrialEngine({
           </button>
         )}
 
+        {(trialPhase === "submitting" || trialPhase === "sync-error") && (
+          <div className="system-panel p-6 space-y-4" aria-live="polite">
+            <h3 className="text-lg text-white">{trialPhase === "submitting" ? "Saving completed trial…" : "Your exercises are complete"}</h3>
+            {syncMessage && <p role="alert" className="text-sm text-amber-200">{syncMessage}</p>}
+            {trialPhase === "sync-error" && <button onClick={() => void handleTrialPass()} className="min-h-[44px] px-5 py-3 bg-cyan-200 text-slate-950 font-bold">Retry saving rank</button>}
+          </div>
+        )}
+
         {/* ── FAILED PHASE ── */}
         {trialPhase === "failed" && (
           <div
@@ -346,11 +359,12 @@ export default function RankTrialEngine({
               TRIAL FAILED
             </div>
             <p className="text-[14px] text-[#94A3B8]">
-              Return in 24 hours, Hunter.
+              {syncMessage ? "Trial abandoned. Its cooldown could not be confirmed." : "Return in 24 hours, Hunter."}
             </p>
-            <p className="font-mono text-[12px] text-[#EF4444]">
+            {syncMessage && <><p role="alert" className="text-sm text-amber-200">{syncMessage}</p><button onClick={() => void handleTrialFail()} className="min-h-[44px] underline">Retry recording failure</button></>}
+            {cooldownDate && !syncMessage && <p className="font-mono text-[12px] text-[#EF4444]">
               Available: {cooldownDate}
-            </p>
+            </p>}
             <button
               onClick={onClose}
               className="min-h-[44px] px-8 border border-[#7C3AED] text-[#A855F7] font-orbitron text-[12px] font-black tracking-widest uppercase hover:bg-[#7C3AED]/10 transition-all"
@@ -370,10 +384,9 @@ export default function RankTrialEngine({
             </p>
             <div className="flex flex-col gap-3">
               <button
-                onClick={() => {
-                  handleTrialFail();
+                onClick={async () => {
                   setShowAbandonConfirm(false);
-                  onClose();
+                  if (await handleTrialFail()) onClose();
                 }}
                 className="min-h-[44px] border border-[#EF4444] text-[#EF4444] font-orbitron text-[12px] font-black tracking-widest uppercase hover:bg-[#EF4444]/10 transition-all"
               >
