@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build 2D NPCs"
+  short_description: "Rig and animate 2D NPCs with grounded game behaviour"
+  default_prompt: "Use $build-2d-npc to build an animated 2D NPC from my reference art and connect it to the game’s events."
