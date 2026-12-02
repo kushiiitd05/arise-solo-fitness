@@ -3,19 +3,14 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ATTRIBUTE_KEYS, composeLoadoutStats } from "@/lib/game/loadoutStats";
-import { GameState, DailyQuest, xpForLevel } from "@/lib/gameReducer";
-import { nextRankInfo } from "@/lib/game/xpEngine";
-import type { HunterRank } from "@/lib/game/xpEngine";
-import { 
-  RANK_COLORS, RANK_LABELS, JOB_CLASS_ICONS, JOB_CLASS_COLORS 
-} from "@/lib/constants";
+import { GameState, DailyQuest } from "@/lib/gameReducer";
 import {
   LayoutDashboard, Ghost, Package, DoorOpen, Swords, Zap,
-  Settings2, Plus, Bell, X, Shield, Sparkles, Activity, Swords as SwordsIcon, Trophy, Users, BookOpen
+  Settings2, Shield, Sparkles, Activity, Swords as SwordsIcon, Trophy, Users, BookOpen
 } from "lucide-react";
 import MissionControl from "./MissionControl";
 import HunterCodex from "./HunterCodex";
-import { questExerciseType, questProgress } from "./missionProgress";
+import { questExerciseType, questProgress, questUnitLabel } from "./missionProgress";
 import BossEvent from "./BossEvent";
 import ShadowArmy from "./ShadowArmy";
 import ShadowArchive from "./ShadowArchive";
@@ -29,6 +24,14 @@ import Settings from "./Settings";
 import Leaderboard from "./Leaderboard";
 import GuildHall from "./GuildHall";
 import AchievementHall from "./AchievementHall";
+import { achievementStatuses } from "./AchievementHall.progress";
+import Reader from "./Reader";
+import DashboardHeader from "./Dashboard.Header";
+import DailyReset from "./Dashboard.DailyReset";
+import ChapterLog from "./Dashboard.ChapterLog";
+import DemoNotice, { type DemoNoticeKind } from "./Dashboard.DemoNotice";
+import { ProgressFill } from "@/components/system/ProgressFill";
+import { chapterSourceUrl } from "@/lib/content/storyCatalogue";
 import RankTrialEngine from "./RankTrialEngine";
 import RankUpCeremony from "./RankUpCeremony";
 import ChapterUnlockCeremony from "./ChapterUnlockCeremony";
@@ -57,6 +60,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
   const [showSettings, setShowSettings] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
+  const [demoNotice, setDemoNotice] = useState<DemoNoticeKind | null>(null);
   const [showTrial, setShowTrial] = useState(false);
   const [showRankUp, setShowRankUp] = useState(false);
   const [rankUpResult, setRankUpResult] = useState<{
@@ -64,33 +68,16 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
   } | null>(null);
   const [showChapterUnlock, setShowChapterUnlock] = useState(false);
   const [chapterUnlockData, setChapterUnlockData] = useState<{
-    title: string; number: number; externalUrl: string | null;
+    id: string; title: string; number: number; externalUrl: string | null;
   } | null>(null);
 
   const { user, stats, dailyQuests, chapters, shadows } = state;
   const rank = user.rank || "E";
-  const xpMax = xpForLevel(user.level);
+  const activeChapter = chapters.find(chapter => chapter.id === state.activeChapterId);
 
   const prevRankRef = useRef<string>(rank);
   const [arenaJustUnlocked, setArenaJustUnlocked] = useState(false);
   const [extractionTokens, setExtractionTokens] = useState(0);
-  const [penaltyCountdown, setPenaltyCountdown] = useState("--:--:--");
-
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      const midnight = new Date(now);
-      midnight.setHours(24, 0, 0, 0);
-      const diff = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
-      const h = String(Math.floor(diff / 3600)).padStart(2, "0");
-      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
-      const s = String(diff % 60).padStart(2, "0");
-      setPenaltyCountdown(`${h}:${m}:${s}`);
-    };
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (prevRankRef.current === "E" && rank !== "E") {
@@ -146,14 +133,11 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
     // newCount is 1-based total unlocked; index of newly unlocked chapter is newCount - 1
     const newlyUnlocked = state.chapters?.[newCount - 1];
     if (!newlyUnlocked) return;
-    // Archive links open the official publisher story pages.
-    const validUrl = newlyUnlocked.externalUrl?.startsWith("https://sololeveling.netmarble.com/")
-      ? newlyUnlocked.externalUrl
-      : null;
     setChapterUnlockData({
+      id: newlyUnlocked.id,
       title: newlyUnlocked.title,
       number: newCount,
-      externalUrl: validUrl,
+      externalUrl: chapterSourceUrl(newlyUnlocked),
     });
     setShowChapterUnlock(true);
     // Update chapters[] in state to reflect new unlocked count
@@ -170,12 +154,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
   const rankDProgress = Math.min(100, Math.round(((user.level - 1) / (RANK_D_LEVEL - 1)) * 100));
   const levelsToRankD = Math.max(0, RANK_D_LEVEL - user.level);
 
-  const completedAchievementIds: string[] = [
-    ...(((stats?.totalWorkouts ?? 0) > 0) ? ["a1"] : []),          // FIRST BLOOD — first workout
-    ...(((stats?.currentStreak ?? 0) >= 7) ? ["a2"] : []),          // IRON WILL — 7-day streak
-    ...(((shadows?.length ?? 0) > 0) ? ["a10"] : []),               // FIRST SHADOW
-    ...(((shadows?.length ?? 0) >= 10) ? ["a11"] : []),             // SHADOW MONARCH
-  ];
+  const earnedAchievements = achievementStatuses(state).filter(achievement => achievement.completed);
 
   const TABS = [
     { id: "STATUS", label: "STATUS", icon: <LayoutDashboard size={20} /> },
@@ -197,76 +176,27 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
     { id: "ARCHIVE", label: "ARCHIVE", icon: <BookOpen size={22} /> },
   ];
 
-  // Rank color helper
   const rankColors: Record<string, string> = {
     S: "#F59E0B", A: "#EF4444", B: "#8B5CF6", C: "#06B6D4", D: "#10B981", E: "#94A3B8"
   };
-  const rankGlows: Record<string, string> = {
-    S: "rgba(245,158,11,0.4)", A: "rgba(239,68,68,0.4)", B: "rgba(139,92,246,0.4)",
-    C: "rgba(6,182,212,0.4)", D: "rgba(16,185,129,0.4)", E: "rgba(148,163,184,0.2)"
-  };
   const currentRankColor = rankColors[rank] || "#94A3B8";
-  const currentRankGlow  = rankGlows[rank]  || "rgba(148,163,184,0.2)";
 
   return (
-    <div className="hunter-dashboard bg-[#030308] min-h-screen text-[#E2E8F0] font-exo relative overflow-hidden flex flex-col scanlines selection:bg-[#7C3AED]/30">
-      <style jsx global>{`
-        .scanlines {
-          position: relative;
-        }
-        .scanlines::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-          background-size: 100% 3px, 3px 100%;
-          pointer-events: none;
-          z-index: 100;
-        }
-        .system-readout {
-          font-family: 'Share Tech Mono', monospace;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-        @keyframes grid-drift {
-          0% { background-position: 0 0, 0 0; }
-          100% { background-position: 50px 50px, 50px 50px; }
-        }
-      `}</style>
-
-      {/* ── BACKGROUND AMBIENCE ── */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-[#7C3AED]/10 blur-[150px] animate-pulse" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-[#06B6D4]/5 blur-[150px]" />
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px)',
-            backgroundSize: '50px 50px',
-            animation: 'grid-drift 8s linear infinite',
-          }}
-        />
-      </div>
-
+    <div className="hunter-dashboard bg-[#030308] min-h-screen text-[#E2E8F0] font-exo relative overflow-hidden flex flex-col selection:bg-[#7C3AED]/30">
       {/* ── NAVIGATION LEFT BAR ── */}
-      <nav className="fixed left-0 top-0 bottom-0 w-20 z-50 bg-[#080514]/90 backdrop-blur-3xl border-r border-[#7C3AED]/20 flex flex-col items-center py-10 hidden lg:flex">
+      <nav className="fixed left-0 top-0 bottom-0 w-20 z-50 bg-[#080514] border-r border-[#7C3AED]/20 flex flex-col items-center py-10 hidden lg:flex">
         {/* Top accent line */}
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#7C3AED]/40 to-transparent" />
 
-        {/* ARISE logo button */}
-        <div
-          className="w-12 h-12 mb-12 flex items-center justify-center rounded-[14px] cursor-pointer transition-all hover:scale-110 active:scale-95 relative"
-          style={{
-            background: "linear-gradient(135deg, #7C3AED, #A855F7)",
-            boxShadow: "0 0 25px rgba(124,58,237,0.5), 0 0 50px rgba(124,58,237,0.2)",
-          }}
+        <button
+          type="button"
+          aria-label="Return to mission control"
+          className="w-12 h-12 mb-12 flex items-center justify-center rounded-[14px] transition-transform hover:scale-110 active:scale-95"
+          style={{ background: "linear-gradient(135deg, #7C3AED, #A855F7)" }}
           onClick={() => setActiveTab("STATUS")}
         >
           <Zap size={24} className="text-[#030308]" />
-          {/* Pulsing glow ring */}
-          <div className="absolute -inset-1 rounded-[18px] animate-pulse opacity-30"
-            style={{ background: "linear-gradient(135deg, #7C3AED, #A855F7)", filter: "blur(6px)" }} />
-        </div>
+        </button>
 
         <div className="flex-1 flex flex-col gap-6">
           {TABS.map(tab => (
@@ -274,7 +204,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
               key={tab.id}
               onClick={() => { setActiveTab(tab.id as any); setShowWorkout(false); }}
               className={cn(
-                "relative p-4 rounded-xl transition-all group",
+                "relative p-4 rounded-xl transition-colors group",
                 activeTab === tab.id
                   ? "text-[#7C3AED] bg-[#7C3AED]/10"
                   : "text-[#94A3B8] hover:text-[#E2E8F0] hover:bg-white/5"
@@ -295,7 +225,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                     style={{ background: "#7C3AED", boxShadow: "0 0 12px rgba(124,58,237,1), 0 0 24px rgba(124,58,237,0.5)" }}
                   />
                   {/* Tooltip label */}
-                  <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#0a0a14] border border-[#7C3AED]/30 text-[8px] font-mono font-black tracking-widest text-[#7C3AED] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#0a0a14] border border-[#7C3AED]/30 text-[11px] font-mono font-black tracking-widest text-[#c4b5fd] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                     {tab.label}
                   </div>
                 </>
@@ -306,8 +236,8 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
 
         <button
           aria-label="Open settings"
-          onClick={() => demoMode ? window.location.assign("/") : setShowSettings(true)}
-          className="p-4 text-[#94A3B8] hover:text-[#E2E8F0] transition-all group hover:bg-white/5 rounded-xl"
+          onClick={() => demoMode ? setDemoNotice("settings") : setShowSettings(true)}
+          className="p-4 text-[#94A3B8] hover:text-[#E2E8F0] transition-colors group hover:bg-white/5 rounded-xl"
         >
           <Settings2 size={22} className="group-hover:rotate-90 transition-transform duration-500" />
         </button>
@@ -316,170 +246,14 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
       </nav>
 
       <div className="lg:pl-20 flex-1 flex flex-col relative z-10 h-full overflow-hidden">
-        {/* ── TOP HEADER ── */}
-        <header className="px-4 sm:px-8 lg:px-10 py-5 flex flex-wrap gap-5 items-center justify-between border-b border-white/5 relative"
-          style={{ background: "linear-gradient(to bottom, rgba(3,3,8,0.98) 0%, rgba(3,3,8,0.85) 100%)" }}
-        >
-          {/* Subtle header top accent */}
-          <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: `linear-gradient(to right, transparent, ${currentRankColor}30, transparent)` }} />
-
-          <div className="flex items-center gap-4 sm:gap-8 min-w-0">
-            {/* Avatar with rank-colored glow ring */}
-            <div role="button" tabIndex={0} aria-label="Open hunter profile" className="relative cursor-pointer group" onClick={() => setShowProfile(true)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setShowProfile(true); } }}>
-              {/* Rank glow ring */}
-              <div
-                className="absolute -inset-1 rounded-[20px] opacity-50 group-hover:opacity-80 transition-opacity animate-pulse"
-                style={{ background: `linear-gradient(135deg, ${currentRankColor}40, transparent)`, filter: "blur(4px)" }}
-              />
-              <div
-                className="relative w-18 h-18 flex items-center justify-center transition-all group-hover:scale-105 active:scale-95 overflow-hidden"
-                style={{
-                  width: 72, height: 72,
-                  background: "#080514",
-                  border: `2px solid ${currentRankColor}50`,
-                  borderRadius: "18px",
-                  boxShadow: `0 0 20px ${currentRankGlow}`,
-                }}
-              >
-                <div className="hunter-avatar" role="img" aria-label="Jinwoo hunter portrait" />
-              </div>
-              {/* Rank badge — rank-colored */}
-              <div
-                className="absolute -bottom-2 -right-2 system-readout text-[9px] px-2 py-0.5 rounded font-black border border-black/60 tracking-tight"
-                style={{
-                  background: currentRankColor,
-                  color: "#030308",
-                  boxShadow: `0 4px 12px ${currentRankGlow}`,
-                }}
-              >
-                {rank}
-              </div>
-              {/* ONLINE indicator */}
-              <div
-                className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-[#030308]"
-                style={{
-                  background: "#10B981",
-                  boxShadow: "0 0 8px rgba(16,185,129,0.8)",
-                  animation: "online-pulse 2s ease-in-out infinite",
-                }}
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-4 mb-2">
-                <h1
-                  className="text-2xl font-black text-[#E2E8F0] tracking-tight"
-                  style={{ textShadow: `0 0 20px ${currentRankColor}40` }}
-                >
-                  {user.username}
-                </h1>
-                <div
-                  className="px-3 py-1 rounded-lg"
-                  style={{
-                    background: "rgba(124,58,237,0.1)",
-                    border: "1px solid rgba(124,58,237,0.3)",
-                  }}
-                >
-                  <span className="system-readout text-[10px] text-[#A855F7] font-black">LVL_{user.level}</span>
-                </div>
-                {/* ONLINE status chip */}
-                <div className="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded"
-                  style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}
-                >
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#10B981]" style={{ animation: "online-pulse 2s ease-in-out infinite", boxShadow: "0 0 6px rgba(16,185,129,0.8)" }} />
-                  <span className="system-readout text-[8px] text-[#10B981] font-black">{demoMode ? "LOCAL DEMO" : "ONLINE"}</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                {/* Animated XP bar */}
-                <div className="relative h-2.5 rounded-full overflow-hidden border border-white/5" style={{ width: "min(300px, 40vw)", background: "rgba(255,255,255,0.04)" }}>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(user.currentXp / xpMax) * 100}%` }}
-                    transition={{ duration: 1.5, ease: "easeOut" }}
-                    className="h-full xp-bar-gradient"
-                  />
-                  {/* Shimmer overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent" style={{ animation: "stat-bar-shine 3s ease-in-out infinite" }} />
-                </div>
-                <span className="system-readout text-[10px] text-[#06B6D4] font-black tracking-widest">
-                  {Math.floor((user.currentXp / xpMax) * 100)}% XP
-                </span>
-              </div>
-              {/* Compact rank progression HUD — shows XP gate toward next rank */}
-              {(() => {
-                const nextInfo = nextRankInfo(user.rank as HunterRank);
-                const totalXp = stats?.totalXpEarned ?? 0;
-                if (!nextInfo.nextRank) {
-                  return (
-                    <div className="flex items-center gap-3 mt-2">
-                      <span className="system-readout text-[9px] text-[#D97706] font-black tracking-widest uppercase">
-                        MAX RANK
-                      </span>
-                    </div>
-                  );
-                }
-                const xpPct = Math.min(100, (totalXp / nextInfo.xpThreshold) * 100);
-                return (
-                  <div className="flex items-center gap-3 mt-2">
-                    <span className="system-readout text-[9px] text-[#94A3B8] font-black tracking-widest uppercase">
-                      RANK {user.rank} → {nextInfo.nextRank}
-                    </span>
-                    <div className="w-32 h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                      <motion.div
-                        animate={{ width: `${xpPct}%` }}
-                        transition={{ duration: 1, ease: "easeOut" }}
-                        className="h-full bg-gradient-to-r from-[#D97706] to-[#F59E0B]"
-                      />
-                    </div>
-                    <span className="system-readout text-[9px] text-[#D97706] font-black tabular-nums">
-                      {totalXp.toLocaleString()}/{nextInfo.xpThreshold.toLocaleString()}
-                    </span>
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-6">
-             <div className="hidden xl:flex items-center gap-10 mr-8">
-                {(() => {
-                  const staminaMax = (stats?.vitality ?? 10) * 10;
-                  const manaVal    = (user.level ?? 1) * (stats?.intelligence ?? 10);
-                  return [
-                    { label: "STAMINA", val: `${staminaMax}/${staminaMax}`, col: "text-[#22C55E]" },
-                    { label: "MANA",    val: manaVal.toLocaleString(),       col: "text-[#7C3AED]" },
-                  ];
-                })().map(s => (
-                  <div key={s.label}>
-                    <div className="system-readout text-[9px] text-[#94A3B8] mb-1 font-black tracking-widest">{s.label}</div>
-                    <div className={cn("system-readout text-[13px] font-black", s.col)}>{s.val}</div>
-                  </div>
-                ))}
-             </div>
-             
-             <button aria-label="Open daily quests" onClick={() => setShowQuestBoard(true)} className="p-4 bg-[#080514]/80 border border-white/10 rounded-2xl hover:border-[#7C3AED]/50 hover:bg-[#7C3AED]/10 transition-all relative group active:scale-95 shadow-xl">
-                <Bell size={24} className="text-[#E2E8F0] group-hover:animate-swing" />
-                <div className="absolute top-4 right-4 w-2 h-2 bg-[#EF4444] rounded-full shadow-[0_0_10px_#EF4444] animate-pulse" />
-             </button>
-             
-             <button
-               onClick={() => startMission()}
-               className="relative px-5 sm:px-8 py-4 text-[#030308] font-orbitron font-black text-[11px] tracking-[0.3em] rounded-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden group"
-               style={{
-                 background: "linear-gradient(135deg, #06B6D4, #38BDF8, #7C3AED)",
-                 backgroundSize: "200% 200%",
-                 animation: "header-gradient-shift 4s ease infinite",
-                 boxShadow: "0 15px 35px rgba(6,182,212,0.4), 0 5px 15px rgba(124,58,237,0.2), inset 0 1px 0 rgba(255,255,255,0.25)",
-               }}
-             >
-               {/* Shimmer sweep */}
-               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-               <Plus size={18} strokeWidth={4} className="relative z-10" />
-               <span className="relative z-10">ARISE</span>
-             </button>
-          </div>
-        </header>
+        <DashboardHeader
+          state={state}
+          rankColor={currentRankColor}
+          demoMode={demoMode}
+          onProfile={() => setShowProfile(true)}
+          onQuests={() => setShowQuestBoard(true)}
+          onArise={() => startMission()}
+        />
 
         {/* ── MAIN CONTENT ── */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 no-scrollbar pb-32">
@@ -498,25 +272,13 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                   ].map((s) => (
                     <div
                       key={s.label}
-                      className="relative group transition-all duration-500 hover:-translate-y-1 cursor-default"
+                      className="relative group hover:-translate-y-1 cursor-default"
                       style={{
                         background: `rgba(8,5,20,0.85)`,
-                        backdropFilter: "blur(12px)",
                         border: `1px solid ${s.hexColor}20`,
                         borderRadius: "20px",
                         padding: "clamp(16px, 2.3vw, 28px)",
-                        boxShadow: `0 0 0 0 ${s.hexColor}00`,
-                        transition: "all 0.4s cubic-bezier(0.4,0,0.2,1)",
-                      }}
-                      onMouseEnter={e => {
-                        const el = e.currentTarget as HTMLElement;
-                        el.style.borderColor = `${s.hexColor}40`;
-                        el.style.boxShadow = `0 0 30px ${s.hexColor}20, 0 10px 30px rgba(0,0,0,0.5)`;
-                      }}
-                      onMouseLeave={e => {
-                        const el = e.currentTarget as HTMLElement;
-                        el.style.borderColor = `${s.hexColor}20`;
-                        el.style.boxShadow = `0 0 0 0 ${s.hexColor}00`;
+                        transition: "transform 0.3s cubic-bezier(0.4,0,0.2,1)",
                       }}
                     >
                       {/* Corner top-left accent */}
@@ -525,7 +287,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                       <div className="absolute bottom-0 right-0 w-4 h-4" style={{ borderBottom: `2px solid ${s.hexColor}20`, borderRight: `2px solid ${s.hexColor}20`, borderBottomRightRadius: "20px" }} />
 
                       <div className="flex justify-between items-start mb-6">
-                        <span className="system-readout text-[10px] text-[#94A3B8] font-black tracking-widest">{s.label}</span>
+                        <span className="system-readout text-[11px] text-slate-300 font-black tracking-widest">{s.label}</span>
                         <span
                           className="transition-transform group-hover:scale-125 duration-500"
                           style={{ color: s.hexColor, filter: `drop-shadow(0 0 6px ${s.hexColor}80)` }}
@@ -541,13 +303,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                       </div>
                       {/* Animated stat bar */}
                       <div className="h-[2px] rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.05)" }}>
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${Math.min(100, (s.val / 100) * 100)}%` }}
-                          transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
-                          className="h-full"
-                          style={{ background: `linear-gradient(90deg, ${s.hexColor}80, ${s.hexColor})`, boxShadow: `0 0 8px ${s.hexColor}60` }}
-                        />
+                        <ProgressFill percent={s.val} style={{ background: s.hexColor }} />
                       </div>
                     </div>
                   ))}
@@ -555,16 +311,13 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
 
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 sm:gap-10 items-start">
                    <div className="xl:col-span-2 space-y-6 sm:space-y-10">
-                      <div className="system-panel p-5 sm:p-8 border-[#7C3AED]/30 bg-[#080514]/40 shadow-2xl backdrop-blur-xl">
-                         <div className="flex justify-between items-center mb-12">
+                      <div className="system-panel p-5 sm:p-8">
+                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-8">
                             <div>
                                <h2 className="text-2xl font-black text-[#E2E8F0] tracking-tight uppercase italic underline underline-offset-8 decoration-[#7C3AED]/40">Daily quests</h2>
-                               <p className="system-readout text-[10px] text-[#94A3B8] mt-3 italic tracking-wide">REAL WORK / REAL PROGRESS</p>
+                               <p className="system-readout text-[11px] text-slate-300 mt-3 tracking-wide">REAL WORK / REAL PROGRESS</p>
                             </div>
-                            <div className="flex flex-col items-end">
-                              <span className="system-readout text-[10px] text-[#EF4444] font-black animate-pulse uppercase tracking-widest">DAILY RESET</span>
-                              <span className="system-readout text-[14px] text-white font-black mt-1 tabular-nums">{penaltyCountdown}</span>
-                            </div>
+                            <DailyReset demoMode={demoMode} />
                          </div>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {(dailyQuests || []).slice(0, 4).map((q: any) => {
@@ -579,41 +332,28 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                                   aria-label={`${q.completed ? "Review" : "Train"} ${q.name}`}
                                   onClick={() => questExerciseType(q) && !q.completed ? startMission(q) : setShowQuestBoard(true)}
                                   onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); questExerciseType(q) && !q.completed ? startMission(q) : setShowQuestBoard(true); } }}
-                                  className="flex items-center gap-5 group cursor-pointer relative overflow-hidden transition-all duration-500"
+                                  className="flex items-center gap-5 group cursor-pointer relative overflow-hidden"
                                   style={{
                                     padding: "20px",
                                     background: isComplete ? "rgba(6,182,212,0.04)" : "rgba(3,3,8,0.8)",
                                     border: `1px solid ${isComplete ? "rgba(6,182,212,0.2)" : "rgba(255,255,255,0.05)"}`,
                                     borderLeft: `3px solid ${isComplete ? "#06B6D4" : diffColor}`,
                                     borderRadius: "20px",
-                                    boxShadow: isComplete ? "0 0 20px rgba(6,182,212,0.08)" : "none",
-                                    animation: !isComplete ? "quest-border-pulse 3s ease-in-out infinite" : "none",
                                   }}
                                 >
                                   <div className="absolute inset-0 bg-gradient-to-r from-[#7C3AED]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                                  <div className="text-4xl filter grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-500 relative z-10">{q.icon}</div>
+                                  <div className="text-4xl group-hover:scale-110 transition-transform duration-300 relative z-10">{q.icon}</div>
                                   <div className="flex-1 min-w-0 relative z-10">
                                     <div className="flex justify-between items-end mb-2">
-                                      <span className="system-readout text-[11px] font-black uppercase tracking-wide" style={{ color: isComplete ? "#06B6D4" : "#E2E8F0" }}>
+                                      <span className="system-readout text-xs font-black uppercase tracking-wide" style={{ color: isComplete ? "#06B6D4" : "#E2E8F0" }}>
                                         {isComplete ? "✓ " : ""}{q.name}
                                       </span>
-                                      <span className="system-readout text-[10px] font-black tabular-nums" style={{ color: isComplete ? "#06B6D4" : "#A855F7" }}>
-                                        {q.current || 0}/{q.target}
+                                      <span className="system-readout text-[11px] font-black tabular-nums" style={{ color: isComplete ? "#06B6D4" : "#A855F7" }}>
+                                        {q.current || 0}/{q.target}{questExerciseType(q) ? ` ${questUnitLabel(q)}` : ""}
                                       </span>
                                     </div>
                                     <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                      <motion.div
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${pct}%` }}
-                                        transition={{ duration: 1, ease: "easeOut" }}
-                                        className="h-full"
-                                        style={{
-                                          background: isComplete
-                                            ? "linear-gradient(90deg, #06B6D4, #38BDF8)"
-                                            : `linear-gradient(90deg, #7C3AED, #06B6D4)`,
-                                          boxShadow: isComplete ? "0 0 10px rgba(6,182,212,0.6)" : "0 0 8px rgba(124,58,237,0.5)",
-                                        }}
-                                      />
+                                      <ProgressFill percent={pct} style={{ background: isComplete ? "#38BDF8" : "linear-gradient(90deg, #7C3AED, #06B6D4)" }} />
                                     </div>
                                   </div>
                                 </div>
@@ -621,95 +361,46 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                             })}
                          </div>
                       </div>
-                      {!demoMode && <ErrorBoundary><BossEvent state={state} dispatch={dispatch} onChapterUnlocked={handleChapterUnlocked} /></ErrorBoundary>}
+                      {!demoMode && <ErrorBoundary><BossEvent state={state} dispatch={dispatch} onChapterUnlocked={handleChapterUnlocked} onRewardClaimed={refreshLoadout} /></ErrorBoundary>}
                    </div>
                    <div className="space-y-6 sm:space-y-10">
-                      <div className="system-panel p-5 sm:p-8 border-[#06B6D4]/30 bg-[#030308]/60 backdrop-blur-3xl shadow-2xl">
-                         <h2 className="text-[12px] font-black text-[#06B6D4] mb-10 system-readout tracking-[0.5em] uppercase italic">SYSTEM_LOGS</h2>
-                         <div className="space-y-5">
-                            {chapters?.slice(0, 5).map((ch: any) => (
-                              <div
-                                key={ch.id}
-                                onClick={() => {
-                                  if (!ch.unlocked) return;
-                                  const validUrl = ch.externalUrl?.includes("comix.to") ? ch.externalUrl : null;
-                                  if (validUrl) {
-                                    window.open(validUrl, "_blank");
-                                  } else {
-                                    dispatch({
-                                      type: "ADD_NOTIFICATION",
-                                      payload: {
-                                        type: "INFO",
-                                        title: "SOURCE NOT YET AVAILABLE",
-                                        body: "This chapter has been unlocked but the source URL is not confirmed. Check back soon.",
-                                        icon: "📖",
-                                      },
-                                    });
-                                  }
-                                }}
-                                className={cn(
-                                  "p-5 rounded-2xl border flex items-center justify-between transition-all",
-                                  ch.unlocked
-                                    ? "border-white/10 bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer"
-                                    : "border-white/5 opacity-20 grayscale pointer-events-none"
-                                )}
-                              >
-                                 <div className="flex items-center gap-5">
-                                    <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-[11px] font-black text-[#94A3B8] border border-white/5 uppercase">{ch.id}</div>
-                                    <div>
-                                       <div className="system-readout text-[12px] font-black text-white uppercase">{ch.title}</div>
-                                       <div className="system-readout text-[8px] text-[#94A3B8] font-bold uppercase tracking-widest mt-1">
-                                         {ch.unlocked ? (ch.externalUrl?.includes("comix.to") ? "VERIFIED_LOG" : "SOURCE NOT YET AVAILABLE") : "LOCKED"}
-                                       </div>
-                                    </div>
-                                 </div>
-                                 {ch.unlocked && <Sparkles size={16} className="text-[#06B6D4] drop-shadow-[0_0_8px_#06B6D4]" />}
-                              </div>
-                            ))}
-                         </div>
+                      <div className="system-panel p-5 sm:p-8">
+                         <h2 className="text-xs font-black text-[#8cd7ee] mb-6 system-readout tracking-widest uppercase">SYSTEM_LOGS</h2>
+                         <ChapterLog chapters={chapters} onSelect={id => dispatch({ type: "SELECT_CHAPTER", payload: id })} />
                       </div>
-                      <div className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#7C3AED]/20 to-transparent border-[#7C3AED]/40 shadow-2xl group cursor-pointer" onClick={() => setActiveTab("SHADOWS")}>
-                         <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase">SHADOW_ARMY_COMMAND</h3>
-                         <div className="flex items-end justify-between">
-                            <div className="text-6xl font-orbitron font-black text-[#7C3AED] drop-shadow-[0_0_20px_#7C3AED] group-hover:scale-110 transition-transform">{shadows?.length || 0}</div>
-                            <div className="system-readout text-[10px] text-[#7C3AED] font-black tracking-widest animate-pulse uppercase">ARISE →</div>
-                         </div>
-                      </div>
-                      <div
-                        className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
-                        onClick={() => setShowLeaderboard(true)}
-                      >
-                        <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase">WORLD_RANKINGS</h3>
-                        <div className="flex items-end justify-between">
-                          <Trophy size={36} className="text-[#D97706] drop-shadow-[0_0_20px_#D97706] group-hover:scale-110 transition-transform" />
-                          <div className="system-readout text-[10px] text-[#D97706] font-black tracking-widest animate-pulse uppercase">VIEW →</div>
-                        </div>
-                      </div>
-                      <div
-                        className="system-panel p-5 sm:p-8 bg-gradient-to-br from-[#D97706]/20 to-transparent border-[#D97706]/40 shadow-2xl group cursor-pointer"
-                        onClick={() => setShowAchievements(true)}
-                      >
-                        <h3 className="system-readout text-[11px] text-[#94A3B8] mb-4 font-black tracking-widest uppercase flex items-center gap-2">
-                          <Trophy size={14} className="text-[#D97706]" />
+                      <button type="button" aria-label="Shadow army command" className="system-panel block w-full text-left p-5 sm:p-8 group" onClick={() => setActiveTab("SHADOWS")}>
+                         <span className="block system-readout text-[11px] text-slate-300 mb-4 font-black tracking-widest uppercase">SHADOW_ARMY_COMMAND</span>
+                         <span className="flex items-end justify-between">
+                            <span className="text-6xl font-orbitron font-black text-[#b6a2f5] group-hover:scale-110 transition-transform">{shadows?.length || 0}</span>
+                            <span className="system-readout text-[11px] text-[#b6a2f5] font-black tracking-widest uppercase">ARISE →</span>
+                         </span>
+                      </button>
+                      <button type="button" aria-label="World rankings" className="system-panel block w-full text-left p-5 sm:p-8 group" onClick={() => demoMode ? setDemoNotice("rankings") : setShowLeaderboard(true)}>
+                        <span className="block system-readout text-[11px] text-slate-300 mb-4 font-black tracking-widest uppercase">WORLD_RANKINGS</span>
+                        <span className="flex items-end justify-between">
+                          <Trophy size={36} className="text-[#F59E0B] group-hover:scale-110 transition-transform" />
+                          <span className="system-readout text-[11px] text-[#F59E0B] font-black tracking-widest uppercase">{demoMode ? "SIGN-IN ONLY" : "VIEW →"}</span>
+                        </span>
+                      </button>
+                      <button type="button" className="system-panel block w-full text-left p-5 sm:p-8 group" onClick={() => setShowAchievements(true)}>
+                        <span className="system-readout text-[11px] text-slate-300 mb-4 font-black tracking-widest uppercase flex items-center gap-2">
+                          <Trophy size={14} className="text-[#F59E0B]" />
                           ACHIEVEMENTS
-                        </h3>
-                        {completedAchievementIds.length > 0 ? (
-                          <div className="space-y-2 mb-4">
-                            {completedAchievementIds.slice(0, 3).map(id => {
-                              const names: Record<string, string> = { a1: "FIRST BLOOD", a2: "IRON WILL", a10: "FIRST SHADOW", a11: "SHADOW MONARCH" };
-                              return (
-                                <div key={id} className="flex items-center gap-2">
-                                  <div className="w-1.5 h-1.5 rounded-full bg-[#D97706] shadow-[0_0_6px_rgba(217,119,6,0.6)]" />
-                                  <span className="system-readout text-[10px] text-[#E2E8F0] font-black uppercase tracking-wide">{names[id] ?? id}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
+                        </span>
+                        {earnedAchievements.length > 0 ? (
+                          <span className="block space-y-2 mb-4">
+                            {earnedAchievements.slice(0, 3).map(achievement => (
+                              <span key={achievement.id} className="flex items-center gap-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                                <span className="system-readout text-[11px] text-[#E2E8F0] font-black uppercase tracking-wide">{achievement.name}</span>
+                              </span>
+                            ))}
+                          </span>
                         ) : (
-                          <p className="system-readout text-[10px] text-[#94A3B8] italic mb-4">No achievements yet. Start training.</p>
+                          <span className="block system-readout text-[11px] text-slate-300 mb-4">No achievements yet. Start training.</span>
                         )}
-                        <div className="system-readout text-[10px] text-[#D97706] font-black tracking-widest animate-pulse uppercase">View All →</div>
-                      </div>
+                        <span className="block system-readout text-[11px] text-[#F59E0B] font-black tracking-widest uppercase">View All →</span>
+                      </button>
                    </div>
                 </div>
               </motion.div>
@@ -755,37 +446,31 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                     exit={{ opacity: 0 }}
                     className="mb-8 p-6 border border-[#22C55E]/60 rounded-2xl bg-[#22C55E]/10 text-center shadow-[0_0_40px_rgba(34,197,94,0.2)]"
                   >
-                    <p className="font-orbitron font-black text-[#22C55E] text-lg tracking-[0.3em] uppercase animate-pulse">
+                    <p className="font-orbitron font-black text-[#22C55E] text-lg tracking-[0.3em] uppercase">
                       COMBAT AUTHORIZATION GRANTED
                     </p>
                   </motion.div>
                 )}
                 {rank === "E" ? (
-                  <div className="system-panel p-20 text-center border-[#EF4444]/30 bg-[#120505]/40 backdrop-blur-2xl shadow-[0_0_100px_rgba(239,68,68,0.1)] relative overflow-hidden">
+                  <div className="system-panel p-6 sm:p-20 text-center border-[#EF4444]/30 relative overflow-hidden">
                     <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#EF4444]/50 to-transparent" />
-                    <SwordsIcon size={80} className="text-[#EF4444] mx-auto mb-10 drop-shadow-[0_0_30px_rgba(239,68,68,0.6)] animate-pulse" />
-                    <h2 className="text-4xl font-orbitron font-black text-[#EF4444] mb-6 tracking-[0.3em] uppercase italic">Arena_Locked</h2>
+                    <SwordsIcon size={80} className="text-[#EF4444] mx-auto mb-10" />
+                    <h2 className="text-2xl sm:text-4xl font-orbitron font-black text-[#EF4444] mb-6 uppercase break-words">Arena_Locked</h2>
                     <p className="system-readout text-[#94A3B8] text-sm max-w-lg mx-auto leading-relaxed mb-10 italic">
                       Combat authorization denied. PvP access restricted to Rank D hunters.
                       Current Rank: {rank}. Levels to Rank D: {levelsToRankD}.
                     </p>
                     <div className="max-w-xs mx-auto mb-10">
-                      <div className="flex justify-between text-[10px] font-share-tech-mono text-[#94A3B8] mb-2 uppercase tracking-widest">
+                      <div className="flex justify-between text-[11px] font-share-tech-mono text-[#94A3B8] mb-2 uppercase tracking-widest">
                         <span>Rank E</span>
                         <span>{rankDProgress}%</span>
                         <span>Rank D</span>
                       </div>
                       <div className="h-2 bg-white/5 rounded-full overflow-hidden border border-white/10">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${rankDProgress}%` }}
-                          transition={{ duration: 1, ease: "easeOut" }}
-                          className="h-full bg-gradient-to-r from-[#EF4444] to-[#7C3AED] shadow-[0_0_10px_rgba(124,58,237,0.6)]"
-                        />
+                        <ProgressFill percent={rankDProgress} className="bg-gradient-to-r from-[#EF4444] to-[#7C3AED]" />
                       </div>
                     </div>
                     <button onClick={() => setActiveTab("STATUS")} className="px-10 py-4 border border-[#EF4444]/40 text-[#EF4444] font-orbitron font-black text-[11px] tracking-widest hover:bg-[#EF4444]/10 transition-all uppercase rounded-xl">Revert_to_Safety</button>
-                    <div className="absolute bottom-4 right-8 opacity-10 text-[8px] font-black text-[#EF4444] uppercase tracking-[0.5em]">Warning: Neural feedback hazard</div>
                   </div>
                 ) : (
                   <ErrorBoundary><Arena state={state} dispatch={dispatch} onClose={() => setActiveTab("STATUS")} /></ErrorBoundary>
@@ -803,17 +488,17 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
 
       <AnimatePresence>
         {showProfile && (
-          <ErrorBoundary>
+          <ErrorBoundary key="profile">
             <Profile
               state={state}
               onClose={() => setShowProfile(false)}
-              onTrialStart={() => { if (demoMode) { window.location.href = "/"; return; } setShowProfile(false); setShowTrial(true); }}
+              onTrialStart={() => { setShowProfile(false); if (demoMode) setDemoNotice("trial"); else setShowTrial(true); }}
             />
           </ErrorBoundary>
         )}
-        {showQuestBoard && <ErrorBoundary><QuestBoard state={state} dispatch={dispatch} demoMode={demoMode} onTrain={quest => { setShowQuestBoard(false); startMission(quest); }} onClose={() => setShowQuestBoard(false)} /></ErrorBoundary>}
+        {showQuestBoard && <ErrorBoundary key="quests"><QuestBoard state={state} dispatch={dispatch} demoMode={demoMode} onTrain={quest => { setShowQuestBoard(false); startMission(quest); }} onClose={() => setShowQuestBoard(false)} /></ErrorBoundary>}
         {showWorkout && (
-          <ErrorBoundary>
+          <ErrorBoundary key="workout">
             <WorkoutEngine
               state={state}
               dispatch={dispatch}
@@ -825,7 +510,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
           </ErrorBoundary>
         )}
         {showTrial && (
-          <ErrorBoundary>
+          <ErrorBoundary key="trial">
             <RankTrialEngine
               state={state}
               dispatch={dispatch}
@@ -839,7 +524,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
           </ErrorBoundary>
         )}
         {showRankUp && rankUpResult && (
-          <ErrorBoundary>
+          <ErrorBoundary key="rankup">
             <RankUpCeremony
               oldRank={rankUpResult.oldRank}
               newRank={rankUpResult.newRank}
@@ -857,8 +542,9 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
           </ErrorBoundary>
         )}
         {showChapterUnlock && chapterUnlockData && (
-          <ErrorBoundary>
+          <ErrorBoundary key="chapter-unlock">
             <ChapterUnlockCeremony
+              chapterId={chapterUnlockData.id}
               chapterTitle={chapterUnlockData.title}
               chapterNumber={chapterUnlockData.number}
               externalUrl={chapterUnlockData.externalUrl}
@@ -870,8 +556,8 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
             />
           </ErrorBoundary>
         )}
-        {showSettings && !demoMode && <ErrorBoundary><Settings state={state} dispatch={dispatch} onClose={() => setShowSettings(false)} /></ErrorBoundary>}
-        {showLeaderboard && !demoMode && <ErrorBoundary><Leaderboard state={state} onClose={() => setShowLeaderboard(false)} /></ErrorBoundary>}
+        {showSettings && !demoMode && <ErrorBoundary key="settings"><Settings state={state} dispatch={dispatch} onClose={() => setShowSettings(false)} /></ErrorBoundary>}
+        {showLeaderboard && !demoMode && <ErrorBoundary key="leaderboard"><Leaderboard state={state} onClose={() => setShowLeaderboard(false)} /></ErrorBoundary>}
         {showAchievements && (
           <motion.div
             key="achievements"
@@ -881,15 +567,25 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
             transition={{ type: "tween", duration: 0.25 }}
             className="fixed inset-0 z-[200] bg-[#030308] overflow-y-auto"
           >
-            <ErrorBoundary><AchievementHall onClose={() => setShowAchievements(false)} completedIds={completedAchievementIds} /></ErrorBoundary>
+            <ErrorBoundary><AchievementHall onClose={() => setShowAchievements(false)} state={state} /></ErrorBoundary>
           </motion.div>
         )}
+        {demoNotice && <DemoNotice key="demo-notice" kind={demoNotice} onClose={() => setDemoNotice(null)} />}
+        {activeChapter && (
+          <ErrorBoundary key="reader">
+            <Reader
+              chapter={activeChapter}
+              onClose={() => dispatch({ type: "CLOSE_READER" })}
+              onOpen={() => dispatch({ type: "OPEN_CHAPTER", payload: { id: activeChapter.id, at: new Date().toISOString() } })}
+              onMarkRead={() => dispatch({ type: "MARK_CHAPTER_READ", payload: { id: activeChapter.id, at: new Date().toISOString() } })}
+            />
+          </ErrorBoundary>
+        )}
       </AnimatePresence>
-      <div className="fixed bottom-6 left-6 opacity-10 text-[8px] tracking-[0.4em] pointer-events-none uppercase font-black z-50">ARISE_SYSTEM_V4.0_STABLE</div>
 
       {/* ── MOBILE BOTTOM NAV ── */}
       <nav
-        className="flex lg:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-3xl"
+        className="flex lg:hidden fixed bottom-0 left-0 right-0 z-50"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           background: "rgba(8,5,20,0.97)",
@@ -908,7 +604,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
               setActiveTab(tab.id as "STATUS" | "SHADOWS" | "STORAGE" | "GATES" | "ARENA" | "GUILD" | "ARCHIVE");
               systemAudio?.playClick();
             }}
-            className="flex-1 flex flex-col items-center py-3 gap-1 transition-all relative"
+            className="flex-1 min-w-0 min-h-[56px] flex flex-col items-center justify-center py-2 gap-1 relative"
           >
             {/* Active glow indicator dot above icon */}
             {activeTab === tab.id && (
@@ -922,14 +618,13 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
               style={{
                 color: activeTab === tab.id ? "#7C3AED" : "#94A3B8",
                 filter: activeTab === tab.id ? "drop-shadow(0 0 8px rgba(124,58,237,0.8))" : "none",
-                transition: "all 0.3s ease",
               }}
             >
               {tab.icon}
             </span>
             <span
-              className="text-[8px] font-orbitron font-black tracking-widest uppercase"
-              style={{ color: activeTab === tab.id ? "#7C3AED" : "#94A3B8" }}
+              className="text-[10px] font-orbitron font-black uppercase"
+              style={{ color: activeTab === tab.id ? "#c4b5fd" : "#cbd5e1" }}
             >
               {tab.label}
             </span>
