@@ -1,6 +1,8 @@
 import { COLORS, RANKS, RANK_COLORS } from "./constants";
 import { calculateModifiedStats } from "./game/shadowSystem";
 import { calculateWorkoutXp as workoutXp } from "@/lib/game/xpEngine";
+import { REWARD_CHAPTERS } from "@/lib/content/storyCatalogue";
+import type { TrackableQuestType } from "@/lib/game/workoutCatalog";
 
 // ────────────────────────────────────────────
 // TYPES
@@ -16,6 +18,7 @@ export interface UserStats {
   perception: number;
   sense: number;
   availablePoints: number;
+  manaSpent?: number;
   totalWorkouts: number;
   currentStreak: number;
   longestStreak: number;
@@ -36,7 +39,7 @@ export interface DailyQuest {
   current: number;
   xp: number;
   completed: boolean;
-  type: "PUSHUP" | "SQUAT" | "SITUP" | "CARDIO" | "CUSTOM";
+  type: TrackableQuestType | "CARDIO" | "CUSTOM";
 }
 
 export interface Chapter {
@@ -45,6 +48,9 @@ export interface Chapter {
   unlocked: boolean;
   rarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY";
   externalUrl?: string;
+  /** Earned is `unlocked`. Opening the source and marking it read are separate, later states. */
+  openedAt?: string;
+  readAt?: string;
 }
 
 export interface Notification {
@@ -137,6 +143,7 @@ const defaultStats: UserStats = {
   strength: 10, vitality: 10, agility: 10,
   intelligence: 10, perception: 10, sense: 10,
   availablePoints: 0,
+  manaSpent: 0,
   totalWorkouts: 0, currentStreak: 0, longestStreak: 0,
   totalCalories: 0, totalXpEarned: 0,
   pvpRating: 1000, pvpWins: 0, pvpLosses: 0,
@@ -161,12 +168,9 @@ export const initialState: GameState = {
   dailyQuests: generateDailyQuests(1),
   inventory: [],
   shadows: [],
-  chapters: [
-    { id: "1", title: "The Awakening",      unlocked: true,  rarity: "COMMON",    externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
-    { id: "2", title: "The Double Dungeon", unlocked: false, rarity: "RARE",      externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
-    { id: "3", title: "Rebirth",            unlocked: false, rarity: "EPIC",      externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
-    { id: "4", title: "Shadow Extraction",  unlocked: false, rarity: "LEGENDARY", externalUrl: "https://sololeveling.netmarble.com/en/secretfiles/0/1" },
-  ],
+  chapters: REWARD_CHAPTERS.map(({ id, title, rarity, sourceUrl }) => ({
+    id, title, rarity, unlocked: id === "1", externalUrl: sourceUrl ?? undefined,
+  })),
   activeChapterId: null,
   achievements: [],
   notifications: [],
@@ -191,6 +195,8 @@ type Action =
   | { type: "SELECT_CHAPTER"; payload: string }
   | { type: "UNLOCK_CHAPTER"; payload: string }
   | { type: "CLOSE_READER" }
+  | { type: "OPEN_CHAPTER"; payload: { id: string; at: string } }
+  | { type: "MARK_CHAPTER_READ"; payload: { id: string; at: string } }
   | { type: "TRIGGER_PENALTY" }
   | { type: "CLEAR_PENALTY" }
   | { type: "ADD_NOTIFICATION"; payload: Omit<Notification, "id" | "createdAt" | "read"> }
@@ -198,6 +204,18 @@ type Action =
   | { type: "SET_DAILY_QUESTS"; payload: any[] }
   | { type: "ENTER_PENALTY_ZONE" }
   | { type: "USE_MANA"; payload: number };
+
+// ────────────────────────────────────────────
+// HELPERS
+// ────────────────────────────────────────────
+
+export const availableMana = (state: Pick<GameState, "user" | "stats">): number =>
+  Math.max(0, state.user.level * state.stats.intelligence - (state.stats.manaSpent ?? 0));
+
+function updateChapter(state: GameState, id: string, update: (chapter: Chapter) => Chapter): GameState {
+  const chapters = state.chapters.map(chapter => chapter.id === id ? update(chapter) : chapter);
+  return chapters.some((chapter, index) => chapter !== state.chapters[index]) ? { ...state, chapters } : state;
+}
 
 // ────────────────────────────────────────────
 // REDUCER
@@ -313,6 +331,20 @@ export function gameReducer(state: GameState, action: Action): GameState {
     case "SELECT_CHAPTER":   return { ...state, activeChapterId: action.payload };
     case "UNLOCK_CHAPTER":   return { ...state, chapters: state.chapters.map(c => c.id === action.payload ? { ...c, unlocked: true } : c) };
     case "CLOSE_READER":     return { ...state, activeChapterId: null };
+    case "OPEN_CHAPTER":
+      return updateChapter(state, action.payload.id, chapter =>
+        chapter.unlocked && !chapter.openedAt ? { ...chapter, openedAt: action.payload.at } : chapter);
+    case "MARK_CHAPTER_READ":
+      return updateChapter(state, action.payload.id, chapter =>
+        chapter.unlocked && chapter.openedAt && !chapter.readAt ? { ...chapter, readAt: action.payload.at } : chapter);
+
+    case "USE_MANA": {
+      const cost = action.payload;
+      if (!Number.isSafeInteger(cost) || cost <= 0 || cost > availableMana(state)) return state;
+      const stats: UserStats = { ...state.stats, manaSpent: (state.stats.manaSpent ?? 0) + cost };
+      return { ...state, user: { ...state.user, stats }, stats };
+    }
+
     case "TRIGGER_PENALTY":  return { ...state, isPenaltyZone: true };
     case "CLEAR_PENALTY":    return { ...state, isPenaltyZone: false };
 
