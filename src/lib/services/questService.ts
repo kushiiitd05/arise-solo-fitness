@@ -1,5 +1,4 @@
 import { getAuthHeaders } from "@/lib/api-client";
-import { supabase } from "@/lib/supabase";
 
 export interface DailyQuestItem {
   id: string;
@@ -30,21 +29,6 @@ export async function getDailyQuests(userId: string) {
   return { quests: Array.isArray(result.quests) ? result.quests as DailyQuestItem[] : [], rowId: result.rowId ?? null };
 }
 
-/** Update quest progress */
-export async function updateQuestProgress(userId: string, questId: string, newCurrent: number, _target: number) {
-  if (!userId || userId === "local-user") return;
-  const response = await fetch("/api/quests/update", {
-    method: "POST",
-    headers: await getAuthHeaders(),
-    body: JSON.stringify({ questId, newCurrent }),
-  });
-  if (!response.ok) throw new Error("Could not save quest progress");
-  const data = await response.json();
-  const quest = data.quests?.find((item: DailyQuestItem) => item.id === questId);
-  return { completed: quest?.completed ?? false };
-
-}
-
 /** Generate today's quests from server-side level and completion history. */
 export async function generateDailyQuestsForUser(userId: string) {
   if (!userId || userId === "local-user") return;
@@ -52,26 +36,18 @@ export async function generateDailyQuestsForUser(userId: string) {
   if (!response.ok) throw new Error("Could not prepare today's quests");
 }
 
-/** Check if the user missed yesterday's quests */
+/**
+ * Ask the server whether yesterday's quests were missed. The server records the
+ * notice once and it is informational only: no XP, level or stat is removed.
+ */
 export async function checkPenaltyZone(userId: string): Promise<boolean> {
   if (!userId || userId === "local-user") return false;
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yyyymmdd = yesterday.toISOString().split("T")[0];
-
-  const { data: records, error } = await supabase
-    .from("daily_quests")
-    .select("id, all_completed, penalty_triggered")
-    .eq("user_id", userId)
-    .eq("quest_date", yyyymmdd)
-    .limit(1);
-
-  const data = records && records.length > 0 ? records[0] : null;
-  if (error || !data) return false;
-
-  if (!data.all_completed && !data.penalty_triggered) {
-    await supabase.from("daily_quests").update({ penalty_triggered: true }).eq("id", data.id);
-    return true;
+  try {
+    const response = await fetch("/api/quests/penalty", { method: "POST", headers: await getAuthHeaders() });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result?.penalty === true;
+  } catch {
+    return false;
   }
-  return false;
 }
