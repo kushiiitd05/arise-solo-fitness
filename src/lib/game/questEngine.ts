@@ -1,10 +1,11 @@
 /**
  * ARISE Dynamic Quest Engine
- * Generates daily quests using date-seeded rotation, 7-type pool,
+ * Generates daily quests using date-seeded rotation, a 6-type trackable pool,
  * and 3-day history adaptation (±20% difficulty scaling).
  */
 
 import { JOB_CLASS_MODIFIERS } from "./xpEngine";
+import type { TrackableQuestType } from "./workoutCatalog";
 import { DailyQuestItem } from "@/lib/services/questService";
 
 // ─── TYPES ────────────────────────────────────────────────────
@@ -12,7 +13,7 @@ import { DailyQuestItem } from "@/lib/services/questService";
 type QuestDifficulty = "EASY" | "NORMAL" | "HARD";
 
 interface QuestPoolEntry {
-  type: string;
+  type: TrackableQuestType;
   name: string;
   icon: string;
   /** Which JOB_CLASS_MODIFIERS key scales this exercise's target */
@@ -27,17 +28,32 @@ export interface HistoryRow {
   all_completed: boolean;
 }
 
-// ─── QUEST POOL (7 types) ─────────────────────────────────────
+// ─── QUEST POOL (6 types) ─────────────────────────────────────
+// Every type here must be loggable in the workout screen (reps or a timed hold).
+// Distance running was removed: the app cannot measure it, so a day containing
+// it could never be cleared.
 
 const QUEST_POOL: QuestPoolEntry[] = [
   { type: "PUSHUP",  name: "Push-ups",       icon: "💪", statKey: "strength", baseMult: 1.0, xpMult: 10 },
   { type: "SQUAT",   name: "Squats",          icon: "🦵", statKey: "vitality", baseMult: 1.0, xpMult: 10 },
   { type: "SITUP",   name: "Sit-ups",         icon: "🔥", statKey: "agility",  baseMult: 1.0, xpMult: 8  },
-  { type: "CARDIO",  name: "Running (km)",    icon: "🏃", statKey: "agility",  baseMult: 0.3, xpMult: 15 },
   { type: "BURPEE",  name: "Burpees",         icon: "⚡", statKey: "strength", baseMult: 0.6, xpMult: 12 },
   { type: "PLANK",   name: "Plank (seconds)", icon: "🛡️", statKey: "vitality", baseMult: 2.0, xpMult: 9  },
   { type: "LUNGE",   name: "Lunges",          icon: "🦿", statKey: "agility",  baseMult: 0.8, xpMult: 9  },
 ];
+
+/**
+ * Hard per-type daily target caps (reps, or seconds for PLANK). Targets still
+ * scale with level and class but never exceed these, whatever the level.
+ */
+export const QUEST_TARGET_CAPS: Readonly<Record<TrackableQuestType, number>> = Object.freeze({
+  PUSHUP: 100,
+  SQUAT: 100,
+  SITUP: 100,
+  BURPEE: 50,
+  LUNGE: 100,
+  PLANK: 180,
+});
 
 // ─── SEEDING HELPERS (internal) ───────────────────────────────
 
@@ -159,7 +175,7 @@ export function generateDynamicDailyQuests(
   return selectedTypes.map((entry, i) => {
     const statMod = mod[entry.statKey] ?? 1.0;
     const rawTarget = Math.round(base * entry.baseMult * statMod * multiplier);
-    const target = Math.max(1, rawTarget);
+    const target = Math.min(QUEST_TARGET_CAPS[entry.type], Math.max(1, rawTarget));
     const xp_reward = Math.round(base * entry.xpMult * statMod * multiplier);
 
     return {
