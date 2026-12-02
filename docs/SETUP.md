@@ -26,7 +26,7 @@ The app authenticates cloud API calls using the session's **access token**, not 
 
 Ollama is optional. Static exercise guidance works without a local model. The browser's experimental pose counter needs camera permission and fetches MediaPipe model assets. It closes the camera when the workout is closed or completed. Manual rep logging works without a camera.
 
-The `/demo` path skips cloud, camera and AI requests entirely. It is the best route for trying the UI or capturing screenshots without user data.
+The `/demo` path skips cloud, camera and AI requests entirely; only opening the reward log or reader asks your own server for [private reading links](DEPLOY_DATABASE.md#private-reading-links-local-only). It is the best route for trying the UI or capturing screenshots without user data.
 
 ## Verification
 
