@@ -1,6 +1,7 @@
 import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
+import { isUuid } from "@/lib/uuid";
 
 
 
@@ -12,8 +13,8 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   const { userItemId, equip } = body || {};
-  if (!userItemId || typeof equip !== "boolean") {
-    return NextResponse.json({ error: "Missing userItemId or equip" }, { status: 400 });
+  if (!isUuid(userItemId) || typeof equip !== "boolean") {
+    return NextResponse.json({ error: "A valid userItemId and equip flag are required" }, { status: 400 });
   }
 
   const { data, error } = await supabase
