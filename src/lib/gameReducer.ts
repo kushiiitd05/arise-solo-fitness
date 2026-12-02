@@ -2,6 +2,7 @@ import { COLORS, RANKS, RANK_COLORS } from "./constants";
 import { calculateModifiedStats } from "./game/shadowSystem";
 import { calculateWorkoutXp as workoutXp } from "@/lib/game/xpEngine";
 import { REWARD_CHAPTERS } from "@/lib/content/storyCatalogue";
+import { earnedCount, unlockedChapters } from "@/lib/content/rewardProgress";
 import type { TrackableQuestType } from "@/lib/game/workoutCatalog";
 
 // ────────────────────────────────────────────
@@ -47,7 +48,6 @@ export interface Chapter {
   title: string;
   unlocked: boolean;
   rarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY";
-  externalUrl?: string;
   /** Earned is `unlocked`. Opening the source and marking it read are separate, later states. */
   openedAt?: string;
   readAt?: string;
@@ -168,9 +168,7 @@ export const initialState: GameState = {
   dailyQuests: generateDailyQuests(1),
   inventory: [],
   shadows: [],
-  chapters: REWARD_CHAPTERS.map(({ id, title, rarity, sourceUrl }) => ({
-    id, title, rarity, unlocked: id === "1", externalUrl: sourceUrl ?? undefined,
-  })),
+  chapters: REWARD_CHAPTERS.map(({ id, title, rarity }) => ({ id, title, rarity, unlocked: id === "1" })),
   activeChapterId: null,
   achievements: [],
   notifications: [],
@@ -313,8 +311,11 @@ export function gameReducer(state: GameState, action: Action): GameState {
       });
       const allDone = updatedQuests.length > 0 && updatedQuests.every(q => q.completed);
       const wasAllDone = state.dailyQuests.every(q => q.completed);
-      const bonus = (allDone && !wasAllDone) ? updatedQuests.reduce((sum, quest) => sum + Math.max(0, quest.xp || 0), 0) : 0;
-      const next = { ...state, dailyQuests: updatedQuests };
+      const cleared = allDone && !wasAllDone;
+      const bonus = cleared ? updatedQuests.reduce((sum, quest) => sum + Math.max(0, quest.xp || 0), 0) : 0;
+      // Sandbox rule matches the server: one chapter per newly cleared plan.
+      const chapters = cleared ? unlockedChapters(state.chapters, earnedCount(state.chapters) + 1) : state.chapters;
+      const next = { ...state, dailyQuests: updatedQuests, chapters };
       return bonus > 0 ? gameReducer(next, { type: "ADD_XP", payload: bonus }) : next;
     }
 
