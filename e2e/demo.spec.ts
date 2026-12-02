@@ -53,6 +53,30 @@ test("a manual workout advances its quest, survives reload and can be reset", as
 });
 
 
+test("logged reps drive the fight and the finisher reaches the saved result", async ({ page }) => {
+  const failures: string[] = [];
+  page.on("pageerror", error => failures.push(error.message));
+  await page.goto("/demo");
+  await page.getByRole("region", { name: "Hunter mission control" }).getByRole("button", { name: /^Train Push-ups$/i }).click();
+  const workout = page.getByRole("dialog", { name: "Workout mission" });
+  const target = workout.getByRole("slider", { name: "Target repetitions" });
+  await target.focus();
+  await target.press("Home");
+  await target.press("ArrowRight");
+  await workout.getByRole("button", { name: /initialize protocol/i }).click();
+  const health = workout.getByRole("progressbar", { name: "Gate Warden HP" });
+  await expect(health).toHaveAttribute("aria-valuenow", "200");
+  await workout.getByRole("button", { name: "＋ REP", exact: true }).click();
+  await expect(health).toHaveAttribute("aria-valuenow", "100");
+  await workout.getByRole("button", { name: "＋ REP", exact: true }).click();
+  await expect(workout.getByRole("heading", { name: "MISSION CLEARED" })).toBeVisible();
+  await expect(health).toHaveAttribute("aria-valuenow", "0");
+  await expect(workout.getByText("Gate Warden defeated · saved")).toBeVisible();
+  await expect(workout.getByRole("heading", { name: /mission (cleared|complete)/i })).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(failures).toEqual([]);
+});
+
 test("workout dialog keeps keyboard focus and restores the launch button", async ({ page }) => {
   await page.goto("/demo");
   const launch = page.getByRole("region", { name: "Hunter mission control" }).getByRole("button", { name: /^Train Push-ups$/i });
