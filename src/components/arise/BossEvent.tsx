@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Users, Swords, Shield, Lock, AlertTriangle, X, Trophy, RotateCcw } from "lucide-react";
-import { getActiveBoss, subscribeToBossUpdates, dealDamage, awardRaidReward, BOSS_RANK_XP } from "@/lib/services/bossService";
-import type { WorldBoss } from "@/lib/services/bossService";
+import { Flame, Users, Swords, Lock, AlertTriangle, Trophy } from "lucide-react";
+import { getRaidStatus, spawnDailyBoss, subscribeToBossUpdates, awardRaidReward } from "@/lib/services/bossService";
+import type { RaidClaimable, RaidReward, RaidStatus, WorldBoss } from "@/lib/services/bossService";
 import { BOSS_ROSTER } from "@/lib/data/bossRoster";
 import type { GameState } from "@/lib/gameReducer";
 import { generateBossBlurb } from '@/lib/ai/prompts/bossPrompt';
@@ -15,7 +15,11 @@ interface BossEventProps {
   state: GameState;
   dispatch: React.Dispatch<any>;
   onChapterUnlocked?: (newCount: number) => void;
+  /** The claim changed tokens or rewards held outside this component. */
+  onRewardClaimed?: () => void;
 }
+
+const RAID_MIN_LEVEL = 10;
 
 interface FloatingDmg {
   id: number;
@@ -68,127 +72,68 @@ function LockedGate({ level }: { level: number }) {
   );
 }
 
-// ──────────────────── MINI WORKOUT MODAL ──────────────────
-function MiniWorkoutModal({ onComplete, onCancel }: { onComplete: (reps: number) => void; onCancel: () => void }) {
-  const target = 10;
-  const [reps, setReps] = useState(0);
-  const [done, setDone] = useState(false);
-
-  // Spacebar support
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.code === "Space" && !done) {
-        e.preventDefault();
-        setReps(r => {
-          const next = r + 1;
-          if (next >= target) { setDone(true); setTimeout(() => onComplete(next), 800); }
-          return next;
-        });
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [done, onComplete]);
-
-  const addRep = () => {
-    if (done) return;
-    setReps(r => {
-      const next = r + 1;
-      if (next >= target) { setDone(true); setTimeout(() => onComplete(next), 800); }
-      return next;
-    });
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
-    >
-      <motion.div
-        initial={{ scale: 0.8, y: 30 }}
-        animate={{ scale: 1, y: 0 }}
-        className="w-full max-w-sm glass border border-red-500/30 rounded-3xl p-8 text-center shadow-[0_0_60px_rgba(239,68,68,0.2)]"
-      >
-        <div className="text-[10px] font-orbitron text-red-400 uppercase tracking-[0.4em] mb-2">RAID ACTIVATION</div>
-        <h3 className="text-xl font-orbitron font-black text-foreground mb-1">POWER CHARGE</h3>
-        <p className="text-[11px] font-mono text-muted-foreground mb-6">Complete {target} push-ups to deal damage</p>
-
-        <div className="relative w-36 h-36 mx-auto mb-6">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(239,68,68,0.1)" strokeWidth="6" />
-            <motion.circle
-              cx="60" cy="60" r="54" fill="none"
-              stroke="#ef4444" strokeWidth="8" strokeLinecap="round"
-              strokeDasharray={339.3}
-              strokeDashoffset={339.3 * (1 - reps / target)}
-              transition={{ duration: 0.2 }}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <motion.span key={reps} initial={{ scale: 1.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              className="text-5xl font-orbitron font-black text-foreground">{reps}</motion.span>
-            <span className="text-[9px] font-mono text-muted-foreground">/ {target} REPS</span>
-          </div>
-        </div>
-
-        {done ? (
-          <div className="text-primary font-orbitron font-black text-sm tracking-widest animate-pulse">
-            POWER CHARGED ⚡
-          </div>
-        ) : (
-          <>
-            <button onClick={addRep}
-              className="w-full py-5 rounded-2xl font-orbitron font-black text-sm tracking-[0.3em] uppercase bg-red-600 hover:bg-red-500 text-white transition-all active:scale-95 shadow-[0_6px_30px_rgba(239,68,68,0.5)] mb-3"
-            >
-              + REP (SPACE)
-            </button>
-            <button onClick={onCancel} className="text-[10px] font-mono text-muted-foreground hover:text-white transition-colors">
-              Cancel
-            </button>
-          </>
-        )}
-      </motion.div>
-    </motion.div>
-  );
-}
-
 // ──────────────────── MAIN COMPONENT ─────────────────────
-export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEventProps) {
+export default function BossEvent({ state, dispatch, onChapterUnlocked, onRewardClaimed }: BossEventProps) {
   const [boss, setBoss] = useState<WorldBoss | null>(null);
+  const [status, setStatus] = useState<RaidStatus | null>(null);
   const [timeStr, setTimeStr] = useState("");
   const [floatingDmgs, setFloatingDmgs] = useState<FloatingDmg[]>([]);
-  const [showMiniWorkout, setShowMiniWorkout] = useState(false);
-  const [showRetreatModal, setShowRetreatModal] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
-  const [raidXp, setRaidXp] = useState(500);
-  const [isAttacking, setIsAttacking] = useState(false);
+  const [victory, setVictory] = useState<{ name: string; reward: RaidReward } | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [hpShake, setHpShake] = useState(false);
   const [aiBlurb, setAiBlurb] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const hpRef = useRef<number | null>(null);
 
   const userLevel = state?.user?.level || 1;
   const userId = state?.user?.id || "";
+  const canRaid = userLevel >= RAID_MIN_LEVEL;
+  const showVictory = victory !== null;
 
-  // Load & subscribe to boss
+  const spawnFloatingDmg = (dmg: number) => {
+    const id = Date.now();
+    const x = 30 + Math.random() * 40;
+    setFloatingDmgs(prev => [...prev, { id, value: dmg, x }]);
+    setTimeout(() => setFloatingDmgs(prev => prev.filter(d => d.id !== id)), 1500);
+  };
+
+  // Open today's raid (level 10+) and load this hunter's standing.
   useEffect(() => {
-    let sub: any;
-    getActiveBoss().then((activeBoss) => {
-      if (!activeBoss) return;
-      setBoss(activeBoss);
-      sub = subscribeToBossUpdates(activeBoss.id, (payload) => {
-        setBoss((prev) => {
-          if (!prev) return prev;
-          const updated = { ...prev, ...payload };
-          if ((payload.current_hp ?? prev.current_hp) <= 0 && !showVictory) {
-            setShowVictory(true);
-          }
-          return updated;
-        });
-      });
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      if (canRaid) await spawnDailyBoss();
+      const next = await getRaidStatus();
+      if (cancelled || !next) return;
+      setStatus(next);
+      setBoss(next.boss);
+      hpRef.current = next.boss?.current_hp ?? null;
+    })();
+    return () => { cancelled = true; };
+  }, [userId, canRaid, refreshKey]);
+
+  // Live HP from every raider's saved workouts.
+  const bossId = boss?.id;
+  useEffect(() => {
+    if (!bossId) return;
+    const sub = subscribeToBossUpdates(bossId, (payload) => {
+      const prevHp = hpRef.current;
+      const nextHp = payload.current_hp;
+      if (typeof nextHp === "number" && prevHp !== null) {
+        if (nextHp < prevHp) {
+          spawnFloatingDmg(prevHp - nextHp);
+          setHpShake(true);
+          setTimeout(() => setHpShake(false), 600);
+        }
+        hpRef.current = nextHp;
+        // The boss fell: reload so this hunter's claim appears.
+        if (nextHp <= 0) setRefreshKey(key => key + 1);
+      }
+      setBoss((prev) => (prev ? { ...prev, ...payload } : prev));
     });
-    return () => { if (sub?.unsubscribe) sub.unsubscribe(); };
-  }, [showVictory]);
+    return () => { sub?.unsubscribe?.(); };
+  }, [bossId]);
 
   // Countdown timer
   useEffect(() => {
@@ -314,97 +259,50 @@ export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEv
     return () => cancelAnimationFrame(animId);
   }, [showVictory]);
 
-  const spawnFloatingDmg = (dmg: number) => {
-    const id = Date.now();
-    const x = 30 + Math.random() * 40;
-    setFloatingDmgs(prev => [...prev, { id, value: dmg, x }]);
-    setTimeout(() => setFloatingDmgs(prev => prev.filter(d => d.id !== id)), 1500);
-  };
-
-  const handleAttackComplete = useCallback(async (reps: number) => {
-    setShowMiniWorkout(false);
-    if (!boss || !userId) return;
-    setIsAttacking(true);
-    const damage = Math.floor(reps * 50 * (1 + userLevel * 0.05));
-    const result = await dealDamage(boss.id, userId, damage);
-    spawnFloatingDmg(result.damageDealt);
-    setHpShake(true);
-    setTimeout(() => setHpShake(false), 600);
-    if (result.bossDefeated) {
-      const bossTemplate = BOSS_ROSTER.find(b => b.name === boss.name);
-      const xpForKill = BOSS_RANK_XP[bossTemplate?.rank ?? ""] ?? 500;
-      setRaidXp(xpForKill);
-      setShowVictory(true);
-      const rewardResult = await awardRaidReward(userId, xpForKill, boss.id);
-      if (rewardResult?.chapter_newly_unlocked && onChapterUnlocked) {
-        onChapterUnlocked(rewardResult.chapters_unlocked);
-      }
-      dispatch({
-        type: "ADD_NOTIFICATION",
-        payload: {
-          type: "LEVELUP",
-          title: "BOSS DEFEATED",
-          body: `${boss.name} has fallen. +${xpForKill.toLocaleString()} XP awarded.`,
-          icon: "🏆",
-        }
-      });
+  const handleClaim = async (raid: RaidClaimable) => {
+    if (claiming) return;
+    setClaiming(true);
+    setClaimError(null);
+    const reward = await awardRaidReward(userId, raid.bossId);
+    setClaiming(false);
+    if (!reward) {
+      setClaimError("The reward could not be claimed. Try again in a moment.");
+      return;
     }
-    setIsAttacking(false);
-  }, [boss, userId, userLevel, dispatch, onChapterUnlocked]);
-
-  const handleRetreat = () => {
-    setShowRetreatModal(false);
+    setStatus(prev => prev ? { ...prev, claimable: prev.claimable.filter(c => c.bossId !== raid.bossId) } : prev);
+    onRewardClaimed?.();
+    if (reward.alreadyClaimed) return;
+    setVictory({ name: raid.name, reward });
+    if (Number.isSafeInteger(reward.newLevel)) {
+      dispatch({ type: "SET_USER", payload: {
+        level: reward.newLevel, currentXp: Number(reward.newXp), xpToNextLevel: Number(reward.xpToNextLevel),
+        stats: { totalXpEarned: Number(reward.totalXpEarned), availablePoints: Number(reward.availableStatPoints) },
+      } });
+    }
+    if (reward.chapter_newly_unlocked && onChapterUnlocked) onChapterUnlocked(reward.chapters_unlocked);
     dispatch({
       type: "ADD_NOTIFICATION",
-      payload: { type: "INFO", title: "🚪 RETREATED", body: "You have retreated from the raid. Your contribution was recorded.", icon: "💨" }
+      payload: {
+        type: "LEVELUP",
+        title: "RAID REWARD CLAIMED",
+        body: `${raid.name} has fallen. +${reward.xpEarned.toLocaleString()} XP and 1 extraction token.`,
+        icon: "🏆",
+      }
     });
   };
 
-  if (!boss) return null;
-  if (userLevel < 10) return <LockedGate level={userLevel} />;
+  const claimable = status?.claimable ?? [];
+  if (!boss && claimable.length === 0 && !victory) return null;
+  if (!canRaid) return boss ? <LockedGate level={userLevel} /> : null;
 
-  const hpPct = Math.max(0, Math.min(100, (boss.current_hp / boss.max_hp) * 100));
+  const hpPct = boss ? Math.max(0, Math.min(100, (boss.current_hp / boss.max_hp) * 100)) : 0;
   const hpColor = hpPct > 50 ? "from-red-600 to-orange-500" : hpPct > 25 ? "from-red-700 to-red-500" : "from-red-900 to-red-700";
 
   return (
     <>
-      {/* Mini workout modal */}
+      {/* Victory screen — XP shown is the server's claim result */}
       <AnimatePresence>
-        {showMiniWorkout && (
-          <MiniWorkoutModal onComplete={handleAttackComplete} onCancel={() => setShowMiniWorkout(false)} />
-        )}
-      </AnimatePresence>
-
-      {/* Retreat confirmation */}
-      <AnimatePresence>
-        {showRetreatModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              className="glass border border-white/10 rounded-2xl p-6 max-w-sm w-full text-center">
-              <Shield size={36} className="mx-auto mb-3 text-muted-foreground" />
-              <h3 className="font-orbitron font-black text-lg text-foreground mb-2">RETREAT?</h3>
-              <p className="text-xs font-mono text-muted-foreground mb-6">
-                RETREATING FROM BATTLE — YOUR CONTRIBUTION WILL BE RECORDED
-              </p>
-              <div className="flex gap-3">
-                <button onClick={() => setShowRetreatModal(false)}
-                  className="flex-1 py-3 rounded-xl font-orbitron font-black text-xs border border-white/10 text-muted-foreground hover:text-white transition-colors">
-                  STAY
-                </button>
-                <button onClick={handleRetreat}
-                  className="flex-1 py-3 rounded-xl font-orbitron font-black text-xs bg-red-900/50 border border-red-800/50 text-red-400 hover:bg-red-900/80 transition-colors">
-                  RETREAT
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Victory screen */}
-      <AnimatePresence>
-        {showVictory && (
+        {victory && (
           <>
           <canvas
             ref={burstCanvasRef}
@@ -420,14 +318,15 @@ export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEv
               <h2 className="text-3xl font-orbitron font-black text-yellow-400 mb-2 tracking-widest uppercase drop-shadow-[0_0_20px_rgba(250,204,21,0.8)]">
                 BOSS DEFEATED
               </h2>
-              <p className="font-orbitron text-lg text-foreground mb-1">{boss.name}</p>
-              <p className="text-[11px] font-mono text-muted-foreground mb-6">ALL PARTICIPANTS REWARDED</p>
+              <p className="font-orbitron text-lg text-foreground mb-1">{victory.name}</p>
+              <p className="text-[11px] font-mono text-muted-foreground mb-6">EVERY RAIDER CLAIMS THEIR OWN REWARD</p>
               <div className="glass border border-yellow-400/30 rounded-2xl px-8 py-4 mb-8 inline-block bg-yellow-400/5">
                 <div className="text-[10px] font-mono text-yellow-500 uppercase tracking-widest mb-1">RAID REWARD</div>
-                <div className="text-3xl font-orbitron font-black text-yellow-400">+{raidXp.toLocaleString()} XP</div>
+                <div className="text-3xl font-orbitron font-black text-yellow-400">+{victory.reward.xpEarned.toLocaleString()} XP</div>
+                <div className="text-[10px] font-mono text-yellow-500/80 mt-1">+1 EXTRACTION TOKEN · {victory.reward.extraction_tokens} HELD</div>
               </div>
               <br />
-              <button onClick={() => setShowVictory(false)}
+              <button onClick={() => setVictory(null)}
                 className="font-orbitron font-black text-xs tracking-widest text-muted-foreground hover:text-white transition-colors border border-white/10 px-6 py-3 rounded-xl">
                 CLOSE
               </button>
@@ -437,6 +336,23 @@ export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEv
         )}
       </AnimatePresence>
 
+      {/* Defeated raids this hunter can still claim */}
+      {claimable.map(raid => (
+        <div key={raid.bossId} className="glass p-5 mb-4 rounded-2xl border border-yellow-400/30 bg-yellow-400/5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+          <div>
+            <div className="text-[9px] font-bold text-yellow-500 uppercase tracking-[0.3em] mb-1 flex items-center gap-2"><Trophy size={12} /> RAID CLEARED</div>
+            <p className="font-orbitron font-black text-foreground">{raid.name}</p>
+            <p className="text-[10px] font-mono text-muted-foreground">You dealt {raid.damageDealt.toLocaleString()} damage · reward {raid.xpReward.toLocaleString()} XP + 1 token</p>
+          </div>
+          <button onClick={() => handleClaim(raid)} disabled={claiming}
+            className="px-6 py-3 rounded-xl font-orbitron font-black text-xs tracking-widest uppercase bg-yellow-400 text-black disabled:opacity-50">
+            {claiming ? "CLAIMING..." : "CLAIM REWARD"}
+          </button>
+        </div>
+      ))}
+      {claimError && <p role="alert" className="mb-4 text-[11px] font-mono text-red-400">{claimError}</p>}
+
+      {boss && (<>
       {/* Main boss card */}
       <div className="glass p-6 rounded-2xl border-red-900/30 bg-red-900/5 relative overflow-hidden">
         {/* Background glow */}
@@ -527,29 +443,21 @@ export default function BossEvent({ state, dispatch, onChapterUnlocked }: BossEv
             </div>
           )}
 
-          {/* Action buttons */}
-          <div className="flex gap-3">
-            <button
-              onClick={() => setShowMiniWorkout(true)}
-              disabled={isAttacking}
-              className="flex-1 py-4 rounded-xl font-orbitron font-black text-xs tracking-[0.3em] uppercase transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
-              style={{
-                background: "linear-gradient(135deg, #991b1b, #ef4444)",
-                color: "#fff",
-                boxShadow: "0 6px 30px rgba(239,68,68,0.4), inset 0 1px 0 rgba(255,255,255,0.1)"
-              }}
-            >
-              <Swords size={14} /> {isAttacking ? "STRIKING..." : "⚔️ DEAL DAMAGE"}
-            </button>
-            <button
-              onClick={() => setShowRetreatModal(true)}
-              className="px-5 py-4 rounded-xl font-orbitron font-black text-xs tracking-widest uppercase border border-white/10 text-muted-foreground hover:text-white hover:border-white/20 transition-all flex items-center gap-2"
-            >
-              <RotateCcw size={12} /> RETREAT
-            </button>
+          {/* Damage comes from saved workouts — no extra exercise is asked for here */}
+          <div className="rounded-xl border border-red-900/40 bg-black/30 p-4 flex items-start gap-3">
+            <Swords size={16} className="text-red-400 mt-0.5 shrink-0" />
+            <div className="text-[10px] font-mono text-muted-foreground leading-relaxed">
+              <p className="text-red-300 font-bold mb-1">YOUR DAMAGE: {(status?.myDamage ?? 0).toLocaleString()}</p>
+              <p>
+                Every workout you save strikes this boss: {status?.damagePerXp ?? 5} damage per XP earned,
+                up to {(status?.maxSessionDamage ?? 2500).toLocaleString()} per session. Train as planned — there is no extra set to do here.
+                Everyone who deals damage claims the reward once the boss falls.
+              </p>
+            </div>
           </div>
         </div>
       </div>
+      </>)}
     </>
   );
 
