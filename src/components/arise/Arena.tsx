@@ -77,6 +77,8 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
 
   const [opponentTaunt, setOpponentTaunt] = useState<string | null>(null);
   const [battleStartedAt, setBattleStartedAt] = useState<number | null>(null);
+  const [battleRequestId, setBattleRequestId] = useState<string | null>(null);
+  const [battleError, setBattleError] = useState<string | null>(null);
 
   const pvpRating = state.stats?.pvpRating || 1200;
   const pvpWins   = state.stats?.pvpWins   || 0;
@@ -141,16 +143,19 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
 
   const handleAccept = () => {
     setRepsInput("");
+    setBattleError(null);
+    // One request ID per accepted battle: a retried submit replays the saved result.
+    setBattleRequestId(crypto.randomUUID());
     setMatchStatus("performing");
   };
 
   const handleBattleSubmit = async () => {
-    if (!opponent) return;
+    if (!opponent || !battleRequestId) return;
     const reps = parseInt(repsInput, 10);
     if (isNaN(reps) || reps < 0) return;
 
     setMatchStatus("resolving");
-    const userId = state.user.id;
+    setBattleError(null);
 
     try {
       const res = await fetch("/api/arena/battle", {
@@ -159,24 +164,32 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
         body: JSON.stringify({
           exercise: selectedExercise,
           opponentName: opponent.name,
-          opponentRank: opponent.rank,
           repsSubmitted: reps,
+          requestId: battleRequestId,
         }),
       });
 
-      if (!res.ok) throw new Error("Battle API failed");
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBattleError(typeof data.error === "string" ? data.error : "Battle could not be saved");
+        // 4xx answers are final for this request; a 5xx can be retried with the same ID.
+        setMatchStatus(res.status >= 500 ? "performing" : "idle");
+        return;
+      }
       setBattleResult(data);
+      setBattleRequestId(null);
       setMatchStatus("result");
 
-      // Push newRating into live game state immediately so the player card
-      // reflects the post-battle rating without requiring a page reload.
-      // pvpWins / pvpLosses are not returned by the API — they will be
-      // accurate after the next session load from the server.
+      // Mirror the saved progression returned by the battle transaction.
       dispatch({
-        type: "SET_DATA",
+        type: "SET_USER",
         payload: {
-          stats: { pvpRating: data.newRating },
+          ...(Number.isSafeInteger(data.newLevel) ? { level: data.newLevel, currentXp: Number(data.newXp), xpToNextLevel: Number(data.xpToNextLevel) } : {}),
+          stats: {
+            pvpRating: data.newRating,
+            ...(Number.isSafeInteger(data.pvpWins) ? { pvpWins: data.pvpWins, pvpLosses: data.pvpLosses } : {}),
+            ...(Number.isSafeInteger(Number(data.totalXpEarned)) ? { totalXpEarned: Number(data.totalXpEarned), availablePoints: Number(data.availableStatPoints) } : {}),
+          },
         },
       });
 
@@ -205,7 +218,8 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
       }
     } catch (err) {
       console.error("[Arena] Battle submission failed:", err);
-      setMatchStatus("found"); // fall back to found so player can retry
+      setBattleError("Connection lost. Submit again to retry the same battle.");
+      setMatchStatus("performing");
     }
   };
 
@@ -488,6 +502,12 @@ export default function Arena({ state, dispatch, onClose }: ArenaProps) {
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {battleError && (
+              <p role="alert" className="mt-4 p-3 border border-red-500/30 rounded bg-red-500/10 text-red-300 text-[11px] font-share-tech-mono">
+                {battleError}
+              </p>
+            )}
 
             {/* Disclaimer */}
             <div className="mt-6 p-4 border border-white/5 rounded flex items-start gap-3 text-slate-600 text-[10px]">
