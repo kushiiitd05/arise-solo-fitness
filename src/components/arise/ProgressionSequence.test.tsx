@@ -43,6 +43,20 @@ describe("saved reward presentation", () => {
     fireEvent.click(screen.getByRole("button", { name: /Return to hunter status/ }));
     expect(close).toHaveBeenCalledOnce();
   });
+  it("announces a level gain in a banner above the session details", () => {
+    audio.reduced = true;
+    render(<ProgressionSequence receipt={fixture()} exercise="Push-ups" reps={4} demoMode onClose={vi.fn()} />);
+    const banner = screen.getByRole("status", { name: "Level up" });
+    expect(banner).toHaveTextContent(/LEVEL UP.*Level 1.*2.*\+3 stat points/);
+    expect(banner.compareDocumentPosition(screen.getByRole("heading", { name: "MISSION CLEARED" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: /mission/i })).toHaveLength(1);
+  });
+  it("describes a partial held set without claiming the mission was cleared", () => {
+    audio.reduced = true;
+    render(<ProgressionSequence receipt={fixture()} exercise="Plank Hold" reps={12} timed cleared={false} demoMode onClose={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "SET SAVED" })).toBeInTheDocument();
+    expect(screen.getByText("Plank Hold · 12 seconds")).toBeInTheDocument();
+  });
   it("shows the final result immediately when motion is reduced", () => {
     audio.reduced = true;
     render(<ProgressionSequence receipt={fixture()} exercise="Push-ups" reps={4} demoMode onClose={vi.fn()} />);
