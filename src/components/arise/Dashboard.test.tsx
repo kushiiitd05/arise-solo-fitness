@@ -40,25 +40,46 @@ describe("daily reset countdown", () => {
 });
 
 describe("chapter rewards", () => {
-  it("opens an earned chapter in the reader and tracks opened then read", () => {
+  const fixture = "https://comix.to/title/made-up-fixture/chapter-1";
+  const linkResponse = (chapters: unknown[]) => vi.fn().mockResolvedValue({ ok: true, json: async () => ({ chapters }) });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("requests links only once the reader opens, then tracks opened and read", async () => {
+    const fetchMock = linkResponse([{ number: 1, url: fixture }]);
+    vi.stubGlobal("fetch", fetchMock);
     render(<Demo />);
-    const row = screen.getByRole("button", { name: /The Awakening.*earned, not opened/i });
-    expect(document.body.textContent).not.toMatch(/SOURCE NOT YET AVAILABLE/i);
-    fireEvent.click(row);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /The Awakening.*earned, not opened/i }));
     const reader = screen.getByRole("dialog", { name: "Hunter archive" });
-    const link = within(reader).getByRole("link", { name: /publisher archive/i });
+    const link = await within(reader).findByRole("link", { name: /open chapter 1/i });
+    expect(link.getAttribute("href")).toBe(fixture);
     link.addEventListener("click", event => event.preventDefault());
     fireEvent.click(link);
     expect(screen.getByRole("button", { name: /The Awakening.*opened, not marked read/i })).toBeTruthy();
     fireEvent.click(within(reader).getByRole("button", { name: "Mark as read" }));
-    expect(screen.getByRole("button", { name: /The Awakening.*read$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /The Awakening.*: read$/i })).toBeTruthy();
     fireEvent.click(within(reader).getByRole("button", { name: "Close hunter archive" }));
     expect(screen.queryByRole("dialog", { name: "Hunter archive" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it("keeps locked chapters disabled", () => {
+  it("opens the 200-chapter log, keeps locked chapters inert and admits missing sources", async () => {
+    const fetchMock = linkResponse([]);
+    vi.stubGlobal("fetch", fetchMock);
     render(<Demo />);
-    expect(screen.getByRole("button", { name: /The Double Dungeon.*locked/i }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("1 / 200")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /open reward log/i }));
+    const log = screen.getByRole("dialog", { name: "Reward log" });
+    expect(within(log).queryByRole("button", { name: /^Chapter 2\b/ })).toBeNull();
+    const row = await within(log).findByRole("button", { name: /^Chapter 1\b.*no source linked$/i });
+    fireEvent.click(row);
+    const reader = screen.getByRole("dialog", { name: "Hunter archive" });
+    expect(within(reader).getByText(/no source linked for chapter 1/i)).toBeTruthy();
+    expect(within(reader).queryByRole("link")).toBeNull();
+    fireEvent.click(within(reader).getByRole("button", { name: "Close hunter archive" }));
+    fireEvent.click(within(log).getByRole("button", { name: "Close reward log" }));
+    expect(screen.queryByRole("dialog", { name: "Reward log" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });
 
@@ -108,5 +129,13 @@ describe("quest progress units", () => {
     expect(card("Running (km)")).toContain("0/4");
     expect(card("Running (km)")).not.toMatch(/reps|sec/);
     expect(screen.getByRole("region", { name: "Hunter mission control" }).textContent).toContain("20 / 60 sec");
+  });
+});
+
+describe("original story arcs", () => {
+  it("shows the milestone storyline in the archive", () => {
+    render(<Demo />);
+    fireEvent.click(screen.getAllByRole("button", { name: /archive/i })[0]);
+    expect(screen.getByRole("heading", { name: "The Held Evening" })).toBeTruthy();
   });
 });
