@@ -4,10 +4,11 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { X, CheckCircle2 } from "lucide-react";
 import { GameState, titleForRank, xpForLevel } from "@/lib/gameReducer";
-import { generateDailyQuestTargets, nextRankInfo } from "@/lib/game/xpEngine";
+import { nextRankInfo } from "@/lib/game/xpEngine";
 import type { HunterRank } from "@/lib/game/xpEngine";
 import { RANK_COLORS } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
+import { TRIAL_REST_SECONDS, buildTrialPlan } from "./RankTrialEngine.plan";
 
 // ── TYPES ────────────────────────────────────────────────────
 
@@ -23,7 +24,11 @@ interface RankTrialEngineProps {
   }) => void;
 }
 
-type TrialPhase = "intro" | "active" | "submitting" | "sync-error" | "failed" | "passed";
+type TrialPhase = "intro" | "active" | "rest" | "submitting" | "sync-error" | "failed" | "passed";
+
+/** Leaving from these phases forfeits nothing, so no confirmation or record is needed. */
+const FREE_TO_CLOSE: readonly TrialPhase[] = ["intro", "sync-error", "failed", "passed"];
+const SAFETY_BUTTON = "w-full min-h-[44px] border border-cyan-200/60 text-cyan-100 font-orbitron text-[12px] font-black tracking-widest uppercase hover:bg-cyan-200/10";
 
 // ── XP BONUS LOOKUP ──────────────────────────────────────────
 
@@ -52,7 +57,8 @@ export default function RankTrialEngine({
 }: RankTrialEngineProps) {
   const [trialPhase, setTrialPhase] = useState<TrialPhase>("intro");
   const [exerciseIndex, setExerciseIndex] = useState(0);
-  const [exerciseReps, setExerciseReps] = useState<number[]>([0, 0, 0, 0]);
+  const [exerciseReps, setExerciseReps] = useState<readonly number[]>([]);
+  const [restLeft, setRestLeft] = useState(0);
   const [currentReps, setCurrentReps] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -71,18 +77,10 @@ export default function RankTrialEngine({
   const nextRankColor =
     nextRank && RANK_COLORS[nextRank] ? RANK_COLORS[nextRank] : "#F59E0B";
 
-  // Build trial targets — 2× daily targets, cardio capped at 10 km
-  const trialTargets = useMemo(() => {
-    const base = generateDailyQuestTargets(
-      state.user.level,
-      state.user.jobClass
-    );
-    return base.map((t, i) => ({
-      ...t,
-      target: i === 3 ? Math.min(t.target * 2, 10) : t.target * 2,
-      unit: i === 3 ? "km" : "reps",
-    }));
-  }, [state.user.level, state.user.jobClass]);
+  const trialTargets = useMemo(
+    () => buildTrialPlan(state.user.level, state.user.jobClass),
+    [state.user.level, state.user.jobClass]
+  );
 
   // ── TIMER ────────────────────────────────────────────────
 
@@ -97,17 +95,36 @@ export default function RankTrialEngine({
     };
   }, [isRunning, trialPhase]);
 
+  useEffect(() => {
+    if (trialPhase !== "rest") return;
+    const timer = setInterval(() => setRestLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [trialPhase]);
+
   // ── HANDLERS ─────────────────────────────────────────────
 
   const handleExerciseComplete = () => {
     const next = exerciseIndex + 1;
-    if (next >= 4) {
-      setIsRunning(false);
+    setIsRunning(false);
+    if (next >= trialTargets.length) {
       void handleTrialPass();
     } else {
       setExerciseIndex(next);
       setCurrentReps(0);
+      setRestLeft(TRIAL_REST_SECONDS);
+      setTrialPhase("rest");
     }
+  };
+
+  const startNextExercise = () => {
+    setTrialPhase("active");
+    setIsRunning(true);
+  };
+
+  // Stopping for safety only leaves the screen: no failure request, cooldown or notice.
+  const stopForSafety = () => {
+    setIsRunning(false);
+    onClose();
   };
 
   const handleRepIncrement = () => {
@@ -115,9 +132,7 @@ export default function RankTrialEngine({
     const target = trialTargets[exerciseIndex].target;
     const newReps = currentReps + 1;
     setCurrentReps(newReps);
-    const updated = [...exerciseReps];
-    updated[exerciseIndex] = newReps;
-    setExerciseReps(updated);
+    setExerciseReps(trialTargets.map((_, i) => i === exerciseIndex ? newReps : exerciseReps[i] ?? 0));
     if (newReps >= target) {
       handleExerciseComplete();
     }
@@ -199,11 +214,7 @@ export default function RankTrialEngine({
 
   // ── RENDER ───────────────────────────────────────────────
 
-  const activeTarget = trialTargets[exerciseIndex];
-  const progress =
-    activeTarget && activeTarget.target > 0
-      ? Math.min(1, currentReps / activeTarget.target)
-      : 0;
+  const canCloseFreely = FREE_TO_CLOSE.includes(trialPhase);
 
   return (
     <motion.div
@@ -222,9 +233,9 @@ export default function RankTrialEngine({
       >
         {/* Abandon button */}
         <button
-          aria-label={trialPhase === "sync-error" || trialPhase === "passed" ? "Close trial" : "Abandon Trial"}
+          aria-label={canCloseFreely ? "Close trial" : "Abandon Trial"}
           disabled={trialPhase === "submitting"}
-          onClick={() => trialPhase === "sync-error" || trialPhase === "passed" ? onClose() : setShowAbandonConfirm(true)}
+          onClick={() => canCloseFreely ? onClose() : setShowAbandonConfirm(true)}
           className="absolute top-6 right-6 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#EF4444] hover:text-white transition-colors"
         >
           <X size={24} />
@@ -243,8 +254,9 @@ export default function RankTrialEngine({
             </div>
           )}
           <p className="text-[14px] text-[#94A3B8]">
-            Complete all 4 exercises at 2&times; your current targets.
+            {trialTargets.length} exercises, up to 2&times; your daily targets, with rest between them. No time limit.
           </p>
+          <p className="text-[12px] text-[#94A3B8]">Reps are self-reported. Stop at any time if something feels wrong.</p>
         </div>
       </div>
 
@@ -257,9 +269,9 @@ export default function RankTrialEngine({
             const isActive = trialPhase === "active" && i === exerciseIndex;
             const isDone =
               ["passed", "submitting", "sync-error"].includes(trialPhase) ||
-              (trialPhase === "active" && i < exerciseIndex) ||
-              exerciseReps[i] >= ex.target;
-            const repCount = i === exerciseIndex ? currentReps : exerciseReps[i];
+              ((trialPhase === "active" || trialPhase === "rest") && i < exerciseIndex) ||
+              (exerciseReps[i] ?? 0) >= ex.target;
+            const repCount = i === exerciseIndex ? currentReps : exerciseReps[i] ?? 0;
             const barPct =
               ex.target > 0 ? Math.min(100, (repCount / ex.target) * 100) : 0;
 
@@ -283,7 +295,7 @@ export default function RankTrialEngine({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[12px] text-[#F59E0B]">
-                      {ex.target} {ex.unit}
+                      {ex.target} reps
                     </span>
                     {isDone && (
                       <CheckCircle2 size={18} color="#22c55e" />
@@ -341,6 +353,24 @@ export default function RankTrialEngine({
           </button>
         )}
 
+        {trialPhase === "rest" && (
+          <div className="system-panel p-6 flex flex-col items-center gap-3 text-center">
+            <h3 className="text-lg text-white">Rest</h3>
+            <div className="font-orbitron text-[32px] font-black text-white tabular-nums">{formatTime(restLeft)}</div>
+            <p className="text-[13px] text-[#94A3B8]">Next: {trialTargets[exerciseIndex].name}. Take longer if you need it.</p>
+            <button onClick={startNextExercise} className="min-h-[44px] px-8 border border-[#7C3AED] text-[#A855F7] font-orbitron text-[12px] font-black tracking-widest uppercase hover:bg-[#7C3AED]/10">
+              Start next exercise
+            </button>
+          </div>
+        )}
+
+        {(trialPhase === "active" || trialPhase === "rest") && (
+          <div className="space-y-2 text-center">
+            <button onClick={stopForSafety} className={SAFETY_BUTTON}>Stop for safety</button>
+            <p className="text-[12px] text-[#94A3B8]">Leaves now. No failure or cooldown is recorded.</p>
+          </div>
+        )}
+
         {(trialPhase === "submitting" || trialPhase === "sync-error") && (
           <div className="system-panel p-6 space-y-4" aria-live="polite">
             <h3 className="text-lg text-white">{trialPhase === "submitting" ? "Saving completed trial…" : "Your exercises are complete"}</h3>
@@ -383,6 +413,7 @@ export default function RankTrialEngine({
               Abandon trial? Progress will be lost.
             </p>
             <div className="flex flex-col gap-3">
+              <button onClick={stopForSafety} className={SAFETY_BUTTON}>Stop for safety · no penalty</button>
               <button
                 onClick={async () => {
                   setShowAbandonConfirm(false);
