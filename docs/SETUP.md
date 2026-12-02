@@ -12,7 +12,7 @@ Create your own Supabase project. Copy `.env.example` to `.env.local` and fill i
 
 The files in `supabase/migrations/` are the authoritative schema history. Apply them in filename order to a fresh Supabase project, followed by `supabase/seed-shadows.sql`. The generated `supabase/APPLY_IN_SUPABASE_SQL_EDITOR.sql` combines that exact sequence for a **fresh database**. Do not run the full bootstrap against an existing project: its initial enum/table declarations are not idempotent.
 
-For an existing March schema, apply only the new November migration files in order. They add transactional quest processing and boss/reward support. Back up an existing project first and verify on staging. This update does not apply changes to a live database automatically.
+For an existing March schema, apply only the new November migration files in order. They add transactional quest processing and boss/reward support. Back up an existing project first and verify on staging. This update does not apply changes to a live database automatically. To upgrade a project that already has player data to the `20261202` migrations, follow [the database upgrade guide](DEPLOY_DATABASE.md).
 
 The checked-in schema uses Supabase Auth's `auth` schema and roles; it is not a standalone generic PostgreSQL database script.
 
