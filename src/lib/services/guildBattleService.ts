@@ -1,9 +1,9 @@
 /**
  * ARISE Guild Battle Service
- * Uses local Ollama for dynamic NPC guild generation and battle narratives
+ * Uses local Ollama for dynamic NPC guild generation and battle narratives.
+ * The outcome is rolled in the browser, so it is a narrative preview only:
+ * it saves no XP or history. A rewarded mode needs a server transaction.
  */
-
-import { supabase } from "@/lib/supabase";
 
 async function ollamaGenerate(model: string, prompt: string): Promise<string> {
   const response = await fetch("http://localhost:11434/api/generate", {
@@ -91,7 +91,7 @@ function generateFallbackGuild(rank: string, level: number): GuildNpc {
 
 /** Simulate a guild battle and generate narrative result */
 export async function resolveGuildBattle(
-  userId: string,
+  _userId: string,
   hunterLevel: number,
   hunterRank: string,
   enemyGuild: GuildNpc
@@ -99,45 +99,26 @@ export async function resolveGuildBattle(
   const hunterPower = hunterLevel * 100 + (RANKS.indexOf(hunterRank) * 500);
   const winChance   = hunterPower / (hunterPower + enemyGuild.power);
   const won         = Math.random() < winChance;
-  const xpReward    = won ? Math.floor(enemyGuild.power * 0.5) : Math.floor(enemyGuild.power * 0.1);
+  // Browser-rolled outcomes are never rewarded (see file header).
+  const xpReward    = 0;
 
   const prompt = `You are the Solo Leveling System AI narrating a guild battle result.
 
 Result: ${won ? "VICTORY" : "DEFEAT"}
 Hunter Rank: ${hunterRank}, Level: ${hunterLevel}
 Enemy Guild: ${enemyGuild.name} (Rank ${enemyGuild.rank})
-XP Earned: ${xpReward}
 
 Write a 3-sentence dramatic battle result narrative in Solo Leveling style. Respond with only the narrative text, no JSON.`;
 
   let narrative = won
-    ? `The ${enemyGuild.name} has fallen. Their shadows scatter before your might. The System records your victory — ${xpReward} XP has been awarded.`
-    : `The ${enemyGuild.name} overwhelms your defenses. You retreat, battle-worn but unbroken. The System records your defeat — return stronger, Hunter.`;
+    ? `The ${enemyGuild.name} has fallen. Their shadows scatter before your might. Guild battles are a preview — no XP is awarded.`
+    : `The ${enemyGuild.name} overwhelms your defenses. You retreat, battle-worn but unbroken. Guild battles are a preview — no XP is saved.`;
 
   try {
     const text = await ollamaGenerate("phi3", prompt);
     if (text.length > 20) narrative = text.trim();
   } catch {
     // Use fallback narrative
-  }
-
-  // Record the battle result in Supabase
-  if (userId && userId !== "local-user") {
-    await supabase.from("workout_logs").insert({
-      user_id:             userId,
-      started_at:          new Date().toISOString(),
-      completed_at:        new Date().toISOString(),
-      duration_seconds:    300,
-      total_xp_earned:     xpReward,
-      exercises_completed: [{ type: "GUILD_BATTLE", enemy: enemyGuild.name, won }],
-    });
-
-    if (xpReward > 0) {
-      const { data: user } = await supabase.from("users").select("current_xp").eq("id", userId).maybeSingle();
-      if (user) {
-        await supabase.from("users").update({ current_xp: user.current_xp + xpReward }).eq("id", userId);
-      }
-    }
   }
 
   return { won, xpReward, narrative, enemyGuild };
