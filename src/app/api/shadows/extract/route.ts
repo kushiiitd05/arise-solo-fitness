@@ -1,89 +1,27 @@
 import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseServer as supabase } from "@/lib/supabase-server";
-import { SHADOWS_DB, buildWeightedPool } from "@/lib/game/shadowSystem";
+import { supabaseServer } from "@/lib/supabase-server";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-
-// Rank-scaled success rates — locked decision from CONTEXT.md
-const SUCCESS_RATES: Record<string, number> = {
-  E: 0.9, D: 0.8, C: 0.7, B: 0.5, A: 0.3, S: 0.15,
-};
-
+/**
+ * Spends one extraction token on one attempt. Token check, unowned-shadow
+ * draw, success roll and insert all run in public.extract_shadow with the
+ * hunter row locked; a repeated requestId returns the saved outcome.
+ */
 export async function POST(req: NextRequest) {
   const userId = await getUserId(req);
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  const requestId = body?.requestId;
+  if (typeof requestId !== "string" || !UUID.test(requestId)) {
+    return NextResponse.json({ error: "Invalid extraction request" }, { status: 400 });
   }
-
-  // 1. Read user row: token count + hunter rank
-  const { data: userRow, error: userErr } = await supabase
-    .from("users")
-    .select("extraction_tokens, hunter_rank")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (userErr || !userRow) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+  const { data, error } = await supabaseServer.rpc("extract_shadow", { p_user_id: userId, p_request_id: requestId.toLowerCase() });
+  if (error) {
+    const status = error.code === "P0002" ? 404 : error.code === "22023" ? 400 : 500;
+    if (status === 500) console.error("[shadows/extract] Transaction failed:", error);
+    return NextResponse.json({ error: status === 500 ? "Could not extract shadow" : error.message }, { status });
   }
-
-  if (!userRow.extraction_tokens || userRow.extraction_tokens < 1) {
-    return NextResponse.json({ error: "No extraction tokens" }, { status: 400 });
-  }
-
-  // 2. Fetch already-owned shadow IDs
-  const { data: ownedData } = await supabase
-    .from("user_shadows")
-    .select("shadow_id")
-    .eq("user_id", userId);
-
-  const ownedIds = new Set((ownedData ?? []).map((r: { shadow_id: string }) => r.shadow_id));
-
-  // 3. Build weighted pool (excludes owned, weighted by hunter rank)
-  const pool = buildWeightedPool(userRow.hunter_rank, ownedIds);
-
-  // 4. Decrement token regardless of success (token consumed on attempt — locked decision)
-  await supabase
-    .from("users")
-    .update({ extraction_tokens: userRow.extraction_tokens - 1 })
-    .eq("id", userId);
-
-  // 5. Army complete check (after decrement so token is still consumed)
-  if (pool.length === 0) {
-    return NextResponse.json({ complete: true, extraction_tokens: userRow.extraction_tokens - 1 });
-  }
-
-  // 6. Select target shadow from weighted pool
-  const target = pool[Math.floor(Math.random() * pool.length)];
-
-  // 7. Roll success against rank-scaled rate
-  const successRate = SUCCESS_RATES[target.rank] ?? 0.5;
-  const success = Math.random() < successRate;
-
-  if (!success) {
-    return NextResponse.json({
-      success: false,
-      shadow: null,
-      extraction_tokens: userRow.extraction_tokens - 1,
-    });
-  }
-
-  // 8. Insert shadow into user_shadows
-  const { data: inserted, error: insertErr } = await supabase
-    .from("user_shadows")
-    .insert({ user_id: userId, shadow_id: target.id, level: 1 })
-    .select()
-    .maybeSingle();
-
-  if (insertErr) {
-    console.error("[shadows/extract] Insert error:", insertErr);
-    return NextResponse.json({ error: "DB error" }, { status: 500 });
-  }
-
-  return NextResponse.json({
-    success: true,
-    shadow: { id: target.id, name: target.name, rank: target.rank, image: target.image },
-    row: inserted,
-    extraction_tokens: userRow.extraction_tokens - 1,
-  });
+  return NextResponse.json(data);
 }
