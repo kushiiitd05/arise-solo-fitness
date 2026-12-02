@@ -1,8 +1,20 @@
 # Upgrade the existing database
 
-This is the procedure for a Supabase project that already holds player data. It applies migrations `20261202000000` to `20261202000008` and ships the matching app.
+This is the procedure for a Supabase project that already holds player data. It applies migrations `20261202000000` to `20261202000009` and ships the matching app. If the project already ran `20261202000000` to `000008`, only [migration `000009`](#adding-migration-000009-to-an-upgraded-project) is pending.
 
 For a **new, empty** project, use `supabase/APPLY_IN_SUPABASE_SQL_EDITOR.sql` instead (see [setup](SETUP.md)). Never run that file on an existing project.
+
+## Adding migration `000009` to an upgraded project
+
+`20261202000009_story_chapter_limit.sql` raises the chapter limit from 4 to 200 (reward N unlocks story chapter N). It redefines `settle_daily_quests` and `claim_boss_reward` only, changes no saved row, and is safe to run again.
+
+Before applying it the first time, run this read-only query. Every earlier server path stopped at 4, so a higher value was not earned (old browser permissions allowed editing it). Review and correct such rows by hand:
+
+```sql
+SELECT id, username, chapters_unlocked FROM public.users WHERE chapters_unlocked > 4;
+```
+
+Then run the file in the SQL editor, or with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20261202000009_story_chapter_limit.sql`, and deploy the matching app. Until the migration runs, the new app keeps working but rewards stay capped at 4. Clears and claims made while capped are not added back.
 
 ## Why the database and app must change together
 
@@ -69,16 +81,17 @@ Findings are leads, not proof. Older app versions saved some values without a tr
 7. `20261202000006_atomic_arena_battles.sql`
 8. `20261202000007_exercise_visual_unlock.sql`
 9. `20261202000008_neutralize_legacy_writes.sql`
+10. `20261202000009_story_chapter_limit.sql`
 
-All files are in `supabase/migrations/`. Apply all nine or none. With `psql` and the project's direct connection string in `DATABASE_URL`:
+All files are in `supabase/migrations/`. Apply all ten or none. Run the `chapters_unlocked` query [above](#adding-migration-000009-to-an-upgraded-project) first. With `psql` and the project's direct connection string in `DATABASE_URL`:
 
 ```bash
 args=()
-for file in supabase/migrations/2026120200000[0-8]_*.sql; do args+=(-f "$file"); done
+for file in supabase/migrations/2026120200000[0-9]_*.sql; do args+=(-f "$file"); done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction "${args[@]}"
 ```
 
-In the SQL editor instead, paste the nine files in order into one query, with `BEGIN;` first and `COMMIT;` last. Do not use `supabase db push` unless you have first checked the project's migration history: two older files in this repository share the version `20260318000000`.
+In the SQL editor instead, paste the ten files in order into one query, with `BEGIN;` first and `COMMIT;` last. Do not use `supabase db push` unless you have first checked the project's migration history: two older files in this repository share the version `20260318000000`.
 
 Apply `20261202000008` once. Running it again after players return would delete that day's unfinished quest rows.
 
@@ -114,3 +127,24 @@ Deploy the matching app version immediately, with the same Supabase project and 
 With the single transaction in step 4, an error leaves the database unchanged; keep the previous app offline or restore it, and fix the cause. After a successful commit there are no down migrations: going back to the previous app means restoring the step 2 backup.
 
 `npm run test:db` rehearses this upgrade against an in-memory PostgreSQL with rows planted the way the old permissions allowed. It is not a substitute for a rehearsal on a staging copy of your own data.
+
+## Private reading links (local only)
+
+Chapter reading links are not part of the repository or the database. A local install can supply its own in `private/chapter-links.json`. The `private/` folder is git-ignored; keep it that way and never copy its contents into tracked files.
+
+The file has this shape, with one entry per chapter that has a link:
+
+```json
+{ "schema": 1, "chapters": [ { "number": 1, "url": "<https address on an allowed host>" } ] }
+```
+
+Enable it by adding `ARISE_PRIVATE_LINKS=1` to `.env.local` (also git-ignored), or for one run:
+
+```bash
+ARISE_PRIVATE_LINKS=1 npm run dev
+```
+
+- Allowed hosts are listed in `ALLOWED_CHAPTER_LINK_HOSTS` in `src/lib/content/chapterLinks.ts`. An entry is dropped unless it is `https` on one of those hosts, has no credentials or custom port, is at most 300 characters, and names a chapter from 1 to 200 exactly once.
+- With the flag unset, the file missing or invalid, or an entry dropped, the reader shows "No source linked" for that chapter. Nothing is guessed.
+- The app asks `/api/chapter-links` only when the reward log or reader is opened.
+- The route has **no sign-in check**: anyone who can reach the server gets the list. Never set the flag on a shared or public deployment.
