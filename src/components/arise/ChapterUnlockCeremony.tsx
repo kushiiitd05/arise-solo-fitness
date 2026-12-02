@@ -1,8 +1,12 @@
 "use client";
 import React, { useEffect } from "react";
 import { motion } from "framer-motion";
+import { ExternalLink } from "lucide-react";
+import { PUBLISHER_ARCHIVE_URL } from "@/lib/content/storyCatalogue";
+import { useGameDialog } from "./useGameDialog";
 
 interface ChapterUnlockCeremonyProps {
+  chapterId: string;
   chapterTitle: string;
   chapterNumber: number; // 1-based display number
   externalUrl: string | null;
@@ -11,12 +15,16 @@ interface ChapterUnlockCeremonyProps {
 }
 
 export default function ChapterUnlockCeremony({
+  chapterId,
   chapterTitle,
   chapterNumber,
   externalUrl,
   onDismiss,
   dispatch,
 }: ChapterUnlockCeremonyProps) {
+  const dialogRef = useGameDialog(onDismiss);
+  const recordOpened = () => dispatch({ type: "OPEN_CHAPTER", payload: { id: chapterId, at: new Date().toISOString() } });
+
   // Fire CHAPTER notification once on mount
   useEffect(() => {
     dispatch({
@@ -35,6 +43,11 @@ export default function ChapterUnlockCeremony({
 
   return (
     <motion.div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chapter unlocked"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
@@ -60,7 +73,7 @@ export default function ChapterUnlockCeremony({
         initial={{ scale: 0.3, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.5 }}
-        className="system-panel mb-10 p-8 w-full max-w-sm text-center animate-system-pulse"
+        className="system-panel mb-10 p-8 w-full max-w-sm text-center"
         style={{ borderColor: "rgba(6,182,212,0.4)" }}
       >
         <div className="font-mono text-[10px] text-[#94A3B8] tracking-widest uppercase mb-2">
@@ -79,9 +92,16 @@ export default function ChapterUnlockCeremony({
         className="mb-10"
       >
         {externalUrl ? (
-          <div className="font-mono text-[11px] text-[#06B6D4] tracking-widest uppercase text-center">
-            SOURCE AVAILABLE — TAP TO READ
-          </div>
+          <a
+            href={externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={recordOpened}
+            onAuxClick={event => { if (event.button === 1) recordOpened(); }}
+            className="min-h-[44px] flex items-center justify-center gap-2 font-mono text-[11px] text-[#06B6D4] tracking-widest uppercase text-center underline underline-offset-4"
+          >
+            {externalUrl === PUBLISHER_ARCHIVE_URL ? "Open the publisher archive" : "Open chapter source"} <ExternalLink size={14} />
+          </a>
         ) : (
           <div className="font-mono text-[11px] text-[#94A3B8] tracking-widest uppercase text-center">
             SOURCE NOT YET AVAILABLE
