@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Clock, ShieldAlert, Award, X, ChevronRight, Zap, Lock } from "lucide-react";
 import { GameState, DailyQuest } from "@/lib/gameReducer";
 import { useGameDialog } from "./useGameDialog";
-import { questExerciseType } from "./missionProgress";
+import { questExerciseType, questProgress, questUnitLabel } from "./missionProgress";
 import { getDailyQuests } from "@/lib/services/questService";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -87,7 +87,7 @@ export default function QuestBoard({ state, dispatch, onClose, demoMode = false,
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Daily quest board"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
     >
       <motion.div
         initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }}
@@ -162,7 +162,7 @@ export default function QuestBoard({ state, dispatch, onClose, demoMode = false,
                          <div className="text-lg font-title text-[#06B6D4] glow-cyan">
                            {dailyQuests.filter(q => q.completed).length}<span className="text-slate-600 mx-1">/</span>{dailyQuests.length} 
                          </div>
-                         <div className="text-[8px] font-system text-slate-500 uppercase tracking-tighter">Verified Goals</div>
+                         <div className="text-[8px] font-system text-slate-500 uppercase tracking-tighter">Cleared Goals</div>
                       </div>
                     </div>
                     
@@ -217,7 +217,7 @@ export default function QuestBoard({ state, dispatch, onClose, demoMode = false,
                               <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden mb-2">
                                 <motion.div 
                                   initial={{ width: 0 }}
-                                  animate={{ width: `${(quest.current / quest.target) * 100}%` }}
+                                  animate={{ width: `${questProgress(quest)}%` }}
                                   className={cn(
                                     "h-full transition-all duration-500",
                                     quest.completed ? "bg-[#06B6D4]" : "bg-[#7C3AED]"
@@ -226,9 +226,12 @@ export default function QuestBoard({ state, dispatch, onClose, demoMode = false,
                               </div>
                               
                               <div className="flex items-center justify-between text-[8px] font-system text-slate-500">
-                                <span className="uppercase tracking-widest">Progress: {quest.current} / {quest.target}</span>
+                                <span className="uppercase tracking-widest">
+                                  Progress: {quest.current} / {quest.target} {questUnitLabel(quest)}
+                                  {questUnitLabel(quest) === "sec" && " · self-reported timed hold"}
+                                </span>
                                 {quest.completed ? (
-                                   <span className="text-[#06B6D4] font-black tracking-widest">GOAL_VERIFIED</span>
+                                   <span className="text-[#06B6D4] font-black tracking-widest">GOAL_CLEARED</span>
                                 ) : (
                                    <span className="text-[#7C3AED]/60 font-black tracking-widest">IN_PROGRESS</span>
                                 )}
