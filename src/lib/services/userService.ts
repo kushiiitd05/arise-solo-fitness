@@ -1,7 +1,6 @@
 import { getAuthHeaders } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase";
 import { generateDailyQuestsForUser } from "@/lib/services/questService";
-import { seedStarterItems, grantStarterItemsToUser } from "@/lib/services/inventoryService";
 
 export interface CreateUserParams {
   id: string;
@@ -43,14 +42,7 @@ export async function createUser(params: CreateUserParams) {
     return { success: false };
   }
 
-  // 3. Grant starter items (idempotent)
-  try {
-    await seedStarterItems();
-    await grantStarterItemsToUser(params.id);
-  } catch (err) {
-    console.error("[createUser] Failed to grant starter items:", err);
-    // Non-fatal — user creation succeeded
-  }
+  // 3. Starter items are granted once by the database signup trigger.
 
   // 4. Generate initial daily quests
   await generateDailyQuestsForUser(params.id);
