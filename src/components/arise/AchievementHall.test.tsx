@@ -37,7 +37,7 @@ describe("achievement progress", () => {
     expect(all.get("a10")?.completed).toBe(true);
     expect(all.get("a11")?.progress).toBe(10);
     expect(all.get("a12")?.completed).toBe(true);
-    expect(all.get("a13")?.progress).toBe(25);
+    expect(all.get("a13")).toMatchObject({ completed: false, detail: "1 / 200 chapters earned" });
   });
 
   it("never rounds an unfinished achievement up to complete", () => {
