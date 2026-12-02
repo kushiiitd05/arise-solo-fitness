@@ -7,8 +7,17 @@ const RANK_COLORS: Record<string, string> = {
   B: "#a855f7", A: "#f59e0b", S: "#ef4444", NATIONAL: "#f97316",
 };
 
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+/** Integer page size clamped to 1..MAX_LIMIT; anything unparseable uses the default. */
+function pageSize(raw: string | null): number {
+  const value = raw === null ? NaN : Number(raw);
+  return Number.isSafeInteger(value) ? Math.min(MAX_LIMIT, Math.max(1, value)) : DEFAULT_LIMIT;
+}
+
 export async function GET(req: NextRequest) {
-  const limit = parseInt(req.nextUrl.searchParams.get("limit") || "20");
+  const limit = pageSize(req.nextUrl.searchParams.get("limit"));
 
   const { data, error } = await supabase
     .from("users")
@@ -17,7 +26,10 @@ export async function GET(req: NextRequest) {
     .order("current_xp", { ascending: false })
     .limit(limit);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[leaderboard] Query failed:", error);
+    return NextResponse.json({ error: "Could not load leaderboard" }, { status: 500 });
+  }
 
   const ranked = (data || []).map((user, i) => ({
     position:  i + 1,
