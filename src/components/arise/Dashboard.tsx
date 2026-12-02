@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import MissionControl from "./MissionControl";
 import HunterCodex from "./HunterCodex";
+import MilestoneArcs from "./MilestoneArcs";
 import { questExerciseType, questProgress, questUnitLabel } from "./missionProgress";
 import BossEvent from "./BossEvent";
 import ShadowArmy from "./ShadowArmy";
@@ -29,9 +30,11 @@ import Reader from "./Reader";
 import DashboardHeader from "./Dashboard.Header";
 import DailyReset from "./Dashboard.DailyReset";
 import ChapterLog from "./Dashboard.ChapterLog";
+import RewardLog from "./RewardLog";
 import DemoNotice, { type DemoNoticeKind } from "./Dashboard.DemoNotice";
 import { ProgressFill } from "@/components/system/ProgressFill";
-import { chapterSourceUrl } from "@/lib/content/storyCatalogue";
+import { earnedCount, unlockedChapters } from "@/lib/content/rewardProgress";
+import { useChapterLinks } from "@/lib/content/useChapterLinks";
 import RankTrialEngine from "./RankTrialEngine";
 import RankUpCeremony from "./RankUpCeremony";
 import ChapterUnlockCeremony from "./ChapterUnlockCeremony";
@@ -68,12 +71,17 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
   } | null>(null);
   const [showChapterUnlock, setShowChapterUnlock] = useState(false);
   const [chapterUnlockData, setChapterUnlockData] = useState<{
-    id: string; title: string; number: number; externalUrl: string | null;
+    id: string; title: string; number: number;
   } | null>(null);
+  const [showRewardLog, setShowRewardLog] = useState(false);
 
   const { user, stats, dailyQuests, chapters, shadows } = state;
   const rank = user.rank || "E";
   const activeChapter = chapters.find(chapter => chapter.id === state.activeChapterId);
+  // Private reading links are requested only once the log or reader is open.
+  const chapterLinks = useChapterLinks(showRewardLog || Boolean(activeChapter));
+  const planCleared = dailyQuests.length > 0 && dailyQuests.every(quest => quest.completed);
+  const selectChapter = (id: string) => dispatch({ type: "SELECT_CHAPTER", payload: id });
 
   const prevRankRef = useRef<string>(rank);
   const [arenaJustUnlocked, setArenaJustUnlocked] = useState(false);
@@ -133,21 +141,9 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
     // newCount is 1-based total unlocked; index of newly unlocked chapter is newCount - 1
     const newlyUnlocked = state.chapters?.[newCount - 1];
     if (!newlyUnlocked) return;
-    setChapterUnlockData({
-      id: newlyUnlocked.id,
-      title: newlyUnlocked.title,
-      number: newCount,
-      externalUrl: chapterSourceUrl(newlyUnlocked),
-    });
+    setChapterUnlockData({ id: newlyUnlocked.id, title: newlyUnlocked.title, number: newCount });
     setShowChapterUnlock(true);
-    // Update chapters[] in state to reflect new unlocked count
-    const mappedChapters = state.chapters?.map((ch: any, idx: number) => ({
-      ...ch,
-      unlocked: idx < newCount,
-    }));
-    if (mappedChapters) {
-      dispatch({ type: "SET_DATA", payload: { chapters: mappedChapters } });
-    }
+    dispatch({ type: "SET_DATA", payload: { chapters: unlockedChapters(state.chapters, newCount) } });
   };
 
   const RANK_D_LEVEL = 10;
@@ -259,7 +255,12 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
         <main className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 no-scrollbar pb-32">
           <AnimatePresence mode="wait">
             {demoMode && !["STATUS", "SHADOWS", "GATES", "ARCHIVE"].includes(activeTab) && (<section className="max-w-3xl mx-auto system-panel p-8 sm:p-12 text-center"><Shield className="mx-auto text-cyan-300 mb-5" size={38} /><h2 className="text-2xl text-white font-bold mb-3">Your next gate is waiting.</h2><p className="text-slate-400 leading-relaxed mb-6">Sign in to use {activeTab.toLowerCase()}, save your hunter online, and continue beyond the demo.</p><a href="/" className="inline-flex rounded-xl bg-cyan-300 text-slate-950 px-6 py-3 font-bold">Awaken your hunter</a><button onClick={() => setActiveTab("STATUS")} className="block mx-auto mt-5 text-sm text-violet-300">Return to mission control</button></section>)}
-            {activeTab === "ARCHIVE" && <HunterCodex state={state} onTrain={() => startMission()} />}
+            {activeTab === "ARCHIVE" && (
+              <div key="archive" className="space-y-10">
+                <HunterCodex state={state} onTrain={() => startMission()} />
+                <MilestoneArcs earnedCount={earnedCount(state.chapters)} />
+              </div>
+            )}
             {activeTab === "STATUS" && (
               <motion.div key="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto space-y-6 sm:space-y-10">
                 <MissionControl state={state} onTrain={startMission} onQuests={() => setShowQuestBoard(true)} onTrial={() => demoMode ? setShowProfile(true) : setShowTrial(true)} />
@@ -366,7 +367,7 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
                    <div className="space-y-6 sm:space-y-10">
                       <div className="system-panel p-5 sm:p-8">
                          <h2 className="text-xs font-black text-[#8cd7ee] mb-6 system-readout tracking-widest uppercase">SYSTEM_LOGS</h2>
-                         <ChapterLog chapters={chapters} onSelect={id => dispatch({ type: "SELECT_CHAPTER", payload: id })} />
+                         <ChapterLog chapters={chapters} planCleared={planCleared} onSelect={selectChapter} onOpenLog={() => setShowRewardLog(true)} />
                       </div>
                       <button type="button" aria-label="Shadow army command" className="system-panel block w-full text-left p-5 sm:p-8 group" onClick={() => setActiveTab("SHADOWS")}>
                          <span className="block system-readout text-[11px] text-slate-300 mb-4 font-black tracking-widest uppercase">SHADOW_ARMY_COMMAND</span>
@@ -544,11 +545,14 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
         {showChapterUnlock && chapterUnlockData && (
           <ErrorBoundary key="chapter-unlock">
             <ChapterUnlockCeremony
-              chapterId={chapterUnlockData.id}
               chapterTitle={chapterUnlockData.title}
               chapterNumber={chapterUnlockData.number}
-              externalUrl={chapterUnlockData.externalUrl}
               dispatch={dispatch}
+              onRead={() => {
+                selectChapter(chapterUnlockData.id);
+                setShowChapterUnlock(false);
+                setChapterUnlockData(null);
+              }}
               onDismiss={() => {
                 setShowChapterUnlock(false);
                 setChapterUnlockData(null);
@@ -571,10 +575,17 @@ export default function Dashboard({ state, dispatch, demoMode = false }: Dashboa
           </motion.div>
         )}
         {demoNotice && <DemoNotice key="demo-notice" kind={demoNotice} onClose={() => setDemoNotice(null)} />}
+        {showRewardLog && (
+          <ErrorBoundary key="reward-log">
+            <RewardLog chapters={chapters} links={chapterLinks} planCleared={planCleared} onSelect={selectChapter} onClose={() => setShowRewardLog(false)} />
+          </ErrorBoundary>
+        )}
         {activeChapter && (
           <ErrorBoundary key="reader">
             <Reader
               chapter={activeChapter}
+              sourceUrl={chapterLinks.urlFor(activeChapter.id)}
+              linkStatus={chapterLinks.status}
               onClose={() => dispatch({ type: "CLOSE_READER" })}
               onOpen={() => dispatch({ type: "OPEN_CHAPTER", payload: { id: activeChapter.id, at: new Date().toISOString() } })}
               onMarkRead={() => dispatch({ type: "MARK_CHAPTER_READ", payload: { id: activeChapter.id, at: new Date().toISOString() } })}
