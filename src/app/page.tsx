@@ -13,6 +13,7 @@ import { loadUser, createUser } from "@/lib/services/userService";
 import { getDailyQuests, checkPenaltyZone } from "@/lib/services/questService";
 import { composeLoadoutStats } from "@/lib/game/loadoutStats";
 import { applyReadingLog, loadReadingLog, saveReadingLog } from "@/lib/content/readingLog";
+import { unlockedChapters } from "@/lib/content/rewardProgress";
 import { getUserInventory } from "@/lib/services/inventoryService";
 
 /** Map raw Supabase row fields (snake_case) to GameState user shape (camelCase) */
@@ -79,7 +80,7 @@ export default function Home() {
       dispatch({ type: "SET_DATA", payload: {
         user: { ...initialState.user, ...base, stats }, stats, shadows: shadowIds,
         chapters: applyReadingLog(
-          initialState.chapters.map((ch, i) => ({ ...ch, unlocked: i < unlocked })),
+          unlockedChapters(initialState.chapters, unlocked),
           loadReadingLog(localStorage, userId),
         ),
         isPenaltyZone: penalty,
