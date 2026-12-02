@@ -3,99 +3,45 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { ollamaGenerate } from "@/lib/ai/ollamaClient";
 import { aiCache } from "@/lib/ai/sessionCache";
+import { getWorkoutExercise } from "@/lib/game/workoutCatalog";
+import { FALLBACK_GUIDE, buildGuidePrompt, parseGuide, parseGuideJson } from "./guide";
 
-
-
-interface ExerciseGuide {
-  steps: string[];
-  mistakes: string[];
-  breathing: string[];
-  tip: string;
-}
-
-const FALLBACK_GUIDE: ExerciseGuide = {
-  steps: [
-    "Set up in proper starting position.",
-    "Execute the movement with controlled form.",
-    "Return to starting position with control.",
-  ],
-  mistakes: [
-    "HUNTER WARNING: Rushing reps sacrifices form — quality over quantity.",
-    "HUNTER WARNING: Neglecting breathing patterns reduces power output.",
-  ],
-  breathing: ["Inhale during the lowering phase.", "Exhale during the exertion phase."],
-  tip: "A true hunter masters form before chasing reps.",
-};
-
-function buildGuidePrompt(exerciseId: string): string {
-  // exerciseId is the string key (e.g. "pushup", "diamond_pushup")
-  // Use it directly as exercise name context — no lookup needed for prompt
-  const name = exerciseId.replace(/_/g, " ");
-  return `You are THE SYSTEM, an AI trainer for elite hunters. Generate a JSON exercise guide for "${name}".
-
-Return ONLY valid JSON with this exact shape:
-{
-  "steps": ["Step 1: ...", "Step 2: ...", "Step 3: ..."],
-  "mistakes": ["HUNTER WARNING: ...", "HUNTER WARNING: ..."],
-  "breathing": ["Inhale on ...", "Exhale on ..."],
-  "tip": "A true hunter..."
-}
-
-Rules:
-- 3-5 steps describing proper form
-- 2-3 mistakes prefixed with "HUNTER WARNING:"
-- 2 breathing cues
-- 1 closing motivational tip in THE SYSTEM voice
-- Generic form guidance only — no personalisation`;
-}
-
-function parseGuideJson(raw: string | null): ExerciseGuide {
-  if (!raw) return FALLBACK_GUIDE;
-  try {
-    const parsed = JSON.parse(raw) as ExerciseGuide;
-    if (!parsed.steps || !Array.isArray(parsed.steps)) return FALLBACK_GUIDE;
-    return parsed;
-  } catch {
-    return FALLBACK_GUIDE;
-  }
-}
-
+/**
+ * Form guide for one catalog exercise. Only allowlisted IDs reach the cache or
+ * the model, and only schema-valid model output is shared with other hunters.
+ */
 export async function GET(req: NextRequest) {
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const exerciseId = req.nextUrl.searchParams.get("exerciseId");
-  if (!exerciseId) return NextResponse.json({ error: "exerciseId required" }, { status: 400 });
+  const exercise = getWorkoutExercise(req.nextUrl.searchParams.get("exerciseId"));
+  if (!exercise) return NextResponse.json({ error: "Unknown exercise" }, { status: 400 });
 
-  // Layer 1: in-session Map cache
-  const cacheKey = `exercise:${exerciseId}`;
-  if (aiCache.has(cacheKey)) {
-    const cached = aiCache.get(cacheKey);
-    return NextResponse.json({ guide: JSON.parse(cached!) });
-  }
+  // Layer 1: in-process cache (holds validated guides only)
+  const cacheKey = `exercise:${exercise.id}`;
+  const memory = aiCache.has(cacheKey) ? parseGuideJson(aiCache.get(cacheKey) ?? null) : null;
+  if (memory) return NextResponse.json({ guide: memory });
 
-  // Layer 2: DB cache (shared across all users, permanent)
+  // Layer 2: shared DB cache; a malformed row is regenerated and replaced
   const { data: dbRow } = await supabaseServer
     .from("exercise_guides")
     .select("guide_json")
-    .eq("exercise_id", exerciseId)
+    .eq("exercise_id", exercise.id)
     .maybeSingle();
-
-  if (dbRow) {
-    aiCache.set(cacheKey, JSON.stringify(dbRow.guide_json));
-    return NextResponse.json({ guide: dbRow.guide_json });
+  const cached = parseGuide(dbRow?.guide_json);
+  if (cached) {
+    aiCache.set(cacheKey, JSON.stringify(cached));
+    return NextResponse.json({ guide: cached });
   }
 
-  // Layer 3: Generate via Ollama, save to DB
-  const raw = await ollamaGenerate(buildGuidePrompt(exerciseId), { format: "json" });
-  const guide = parseGuideJson(raw);
+  // Layer 3: generate; the fallback is served but never cached
+  const generated = parseGuideJson(await ollamaGenerate(buildGuidePrompt(exercise.id), { format: "json" }));
+  if (!generated) return NextResponse.json({ guide: FALLBACK_GUIDE });
 
-  // Save to DB (best-effort — do not fail if insert errors)
-  await supabaseServer
+  const { error } = await supabaseServer
     .from("exercise_guides")
-    .insert({ exercise_id: exerciseId, guide_json: guide });
-
-  aiCache.set(cacheKey, JSON.stringify(guide));
-
-  return NextResponse.json({ guide });
+    .upsert({ exercise_id: exercise.id, guide_json: generated }, { onConflict: "exercise_id" });
+  if (error) console.error("[exercise-guide] Cache write failed:", error.message);
+  aiCache.set(cacheKey, JSON.stringify(generated));
+  return NextResponse.json({ guide: generated });
 }
