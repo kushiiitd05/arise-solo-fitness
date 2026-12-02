@@ -251,6 +251,46 @@ try {
     check(!p.client && !p.visitor && p.server, `${signature} is service-role only`);
   }
 
+  // ── Story chapters: reward N unlocks chapter N, past four, up to 200, never twice ──
+  {
+    const reader = rid(7);
+    await db.query(`INSERT INTO auth.users (id,email,raw_user_meta_data) VALUES ($1,'r@example.invalid','{"username":"Reader"}')`, [reader]);
+    const done = JSON.stringify([{ id: 'dq1', type: 'SQUAT', name: 'Squats', target: 5, current: 5, completed: true, xp_reward: 10 }]);
+    const dailyRow = async offset => (await one(`INSERT INTO public.daily_quests(user_id,quest_date,quests) VALUES ($1,${today} - $2::integer,$3::jsonb) RETURNING id`, [reader, offset, done])).id;
+    const chapterCount = async () => (await one('SELECT chapters_unlocked FROM public.users WHERE id = $1', [reader])).chapters_unlocked;
+    const setChapters = count => db.query('UPDATE public.users SET chapters_unlocked = $2 WHERE id = $1', [reader, count]);
+    const raidClaim = async () => {
+      const id = (await one(`INSERT INTO public.world_bosses (name,max_hp,current_hp,xp_reward,expires_at) VALUES ('Archive Gate',10,0,10,now() + interval '1 day') RETURNING id`)).id;
+      await db.query('INSERT INTO public.boss_participation (boss_id,user_id,damage_dealt) VALUES ($1,$2,10)', [id, reader]);
+      return { id, result: await rpc('claim_boss_reward', [reader, id]) };
+    };
+
+    await setChapters(4);
+    await db.query(`INSERT INTO public.daily_quests(user_id,quest_date,quests) VALUES ($1,${today},$2::jsonb)`, [reader, JSON.stringify([{ id: 'dq1', type: 'SQUAT', name: 'Squats', target: 5, current: 0, completed: false, xp_reward: 10 }])]);
+    const fifth = await rpc('record_workout_session', [reader, rid(300), 'squat', 5, 20]);
+    check(fifth.chapters_unlocked === 5 && fifth.chapter_newly_unlocked === true, `clearing the planned day unlocks chapter 5 (got ${fifth.chapters_unlocked})`);
+    await rpc('record_workout_session', [reader, rid(300), 'squat', 5, 20]);
+    await rpc('record_workout_session', [reader, rid(301), 'squat', 5, 20]);
+    check(await chapterCount() === 5, 'a retry or extra work on a cleared day awards no further chapter');
+    const sixth = await raidClaim();
+    check(sixth.result.chapters_unlocked === 6 && sixth.result.chapter_newly_unlocked === true, 'a raid claim unlocks chapter 6');
+    const sixthRetry = await rpc('claim_boss_reward', [reader, sixth.id]);
+    check(sixthRetry.alreadyClaimed && !sixthRetry.chapter_newly_unlocked && await chapterCount() === 6, 'a repeated raid claim awards no chapter');
+
+    await setChapters(198);
+    const row = await dailyRow(10);
+    const penultimate = await rpc('settle_daily_quests', [reader, row, done]);
+    check(penultimate.chapters_unlocked === 199 && penultimate.chapter_newly_unlocked, 'a cleared plan reaches chapter 199');
+    const replay = await rpc('settle_daily_quests', [reader, row, done]);
+    check(!replay.chapter_newly_unlocked && await chapterCount() === 199, 'the same daily row cannot unlock twice');
+    const last = await rpc('settle_daily_quests', [reader, await dailyRow(11), done]);
+    check(last.chapters_unlocked === 200 && last.chapter_newly_unlocked, 'the last chapter is 200');
+    const beyond = await rpc('settle_daily_quests', [reader, await dailyRow(12), done]);
+    check(beyond.chapters_unlocked === 200 && !beyond.chapter_newly_unlocked && beyond.xpEarned > 0, 'daily clears past 200 still pay XP but no chapter');
+    const beyondRaid = await raidClaim();
+    check(beyondRaid.result.chapters_unlocked === 200 && !beyondRaid.result.chapter_newly_unlocked && beyondRaid.result.xpEarned === 10 && await chapterCount() === 200, 'raid claims stop at chapter 200 and keep their other rewards');
+  }
+
   // ── Upgrade path: rows written under the old permissive RLS must not survive as rewards ──
   await db.close();
   db = new PGlite();
