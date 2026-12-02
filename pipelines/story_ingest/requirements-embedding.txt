@@ -1,0 +1,3 @@
+# Install Torch appropriate for the platform first, or reuse an existing isolated runtime.
+# This file does not choose or replace a CUDA installation.
+transformers==4.57.3
