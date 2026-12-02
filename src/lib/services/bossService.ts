@@ -66,37 +66,56 @@ export function subscribeToBossUpdates(
     .subscribe();
 }
 
-/** Deal damage to the boss */
-export async function dealDamage(
-  bossId: string,
-  userId: string,
-  damage: number
-): Promise<{ newHp: number; damageDealt: number; bossDefeated: boolean }> {
-  if (!userId || userId === "local-user" || !bossId) return { newHp: 0, damageDealt: 0, bossDefeated: false };
-  if (!Number.isFinite(damage) || damage <= 0) return { newHp: 0, damageDealt: 0, bossDefeated: false };
-  try {
-    const response = await fetch("/api/boss/damage", {
-      method: "POST", headers: await getAuthHeaders(),
-      body: JSON.stringify({ bossId, damage: Math.min(1000, Math.floor(damage)) }),
-    });
-    if (!response.ok) throw new Error("Could not record boss damage");
-    return await response.json();
-  } catch (error) {
-    console.error("[bossService] dealDamage error:", error);
-    return { newHp: 0, damageDealt: 0, bossDefeated: false };
-  }
-
+export interface RaidClaimable {
+  bossId: string;
+  name: string;
+  xpReward: number;
+  damageDealt: number;
 }
 
-/** Award XP and chapter unlock for a raid kill. Returns boss/complete response (chapter_newly_unlocked). */
-export async function awardRaidReward(
-  userId: string,
-  _xp: number,
-  bossId?: string
-): Promise<{ chapter_newly_unlocked: boolean; chapters_unlocked: number } | null> {
+export interface RaidStatus {
+  boss: (WorldBoss & { xp_reward?: number }) | null;
+  myDamage: number;
+  claimable: RaidClaimable[];
+  damagePerXp: number;
+  maxSessionDamage: number;
+  minLevel: number;
+}
+
+/** Server-confirmed raid reward. XP, tokens and level come from the claim transaction. */
+export interface RaidReward {
+  xpEarned: number;
+  alreadyClaimed: boolean;
+  extraction_tokens: number;
+  chapter_newly_unlocked: boolean;
+  chapters_unlocked: number;
+  newLevel?: number;
+  newXp?: number;
+  xpToNextLevel?: number;
+  totalXpEarned?: number;
+  availableStatPoints?: number;
+}
+
+/**
+ * Live raid, this hunter's damage and defeated raids left to claim.
+ * Damage is never sent from the client: each saved workout session strikes
+ * the active boss inside the workout transaction.
+ */
+export async function getRaidStatus(): Promise<RaidStatus | null> {
+  try {
+    const response = await fetch("/api/boss/status", { headers: await getAuthHeaders() });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    console.error("[bossService] getRaidStatus error:", error);
+    return null;
+  }
+}
+
+/** Claim one defeated raid. Every participant with recorded damage may claim once. */
+export async function awardRaidReward(userId: string, bossId: string): Promise<RaidReward | null> {
   if (!userId || userId === "local-user" || !bossId) return null;
   try {
-    // XP comes from the server's boss record and commits with the one-time token claim.
     const response = await fetch("/api/boss/complete", {
       method: "POST", headers: await getAuthHeaders(),
       body: JSON.stringify({ bossId }),
@@ -104,6 +123,9 @@ export async function awardRaidReward(
     if (!response.ok) return null;
     const result = await response.json();
     return {
+      ...result,
+      xpEarned: Number(result.xpEarned ?? 0),
+      alreadyClaimed: result.alreadyClaimed === true,
       chapter_newly_unlocked: result.chapter_newly_unlocked ?? false,
       chapters_unlocked: result.chapters_unlocked ?? 1,
     };
@@ -119,8 +141,8 @@ export async function hasActiveBoss(): Promise<boolean> {
   return !!boss;
 }
 
-/** Spawn a new boss */
-export async function spawnDailyBoss(_userLevel: number): Promise<WorldBoss | null> {
+/** Open today's shared raid (one per UTC day). Returns null on a resting day. */
+export async function spawnDailyBoss(): Promise<WorldBoss | null> {
   try {
     const response = await fetch("/api/boss/spawn", { method: "POST", headers: await getAuthHeaders() });
     if (!response.ok) return null;
