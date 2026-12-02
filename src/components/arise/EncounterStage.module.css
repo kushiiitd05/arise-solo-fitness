@@ -1,0 +1,32 @@
+/* Every animation here is one-shot and moves only transform and opacity. */
+.stage{position:relative;margin-bottom:16px;padding:12px;text-align:left;background:#0b121c;border:1px solid #354252;border-radius:3px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:#f0f3f7;font-size:13px}
+.head span{font-size:11px;color:#b4c0cb;font-variant-numeric:tabular-nums}
+.track{height:8px;margin-top:8px;background:#263340;overflow:hidden}
+.track>div{width:100%;height:100%;background:#b93340;transform-origin:left;transition:transform .25s ease-out}
+.arena{position:relative;height:124px;margin-top:8px;overflow:hidden;background:linear-gradient(0deg,#0b121c,#0b121c99),url('/art/dungeon-gate.webp') center/cover}
+.still{height:36px;background:none}
+.actors{position:absolute;inset:0}
+.hunter{position:absolute;left:-4%;bottom:0;width:48%;height:100%;background:left bottom/contain no-repeat}
+.foe{position:absolute;right:2%;bottom:0;width:44%;height:100%;transform-origin:50% 100%}
+.foeArt{width:100%;height:100%;background:center bottom/contain no-repeat}
+.slash{position:absolute;right:12%;top:48%;width:34%;height:3px;background:#e8f8ff;opacity:0;transform:rotate(-28deg) scaleX(.2);z-index:1}
+.struck .hunter{animation:lunge .25s ease-out}
+.struck .slash{animation:slash .25s ease-out}
+.struck .foeArt{animation:recoil .25s ease-out}
+.fallen{opacity:.3;transform:translateY(10px) rotate(9deg);animation:fall .45s ease-in .12s backwards}
+.numbers{position:absolute;right:8%;top:6px;display:flex;gap:10px;z-index:2}
+.still .numbers{top:8px;right:0;left:0;justify-content:center}
+.numbers span{color:#fff;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;animation:pop .25s ease-out}
+.finisher{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:3px 12px;background:#b93340;color:#fff;font-size:12px;font-weight:700;letter-spacing:.18em;z-index:2;animation:beat .45s ease-out,beatOut .3s ease-in .9s forwards}
+@keyframes beatOut{to{opacity:0}}
+.status{margin:8px 0 0;font-size:12px;line-height:1.5;color:#c3cfda}
+.failed{margin:4px 0 0;font-size:12px;font-weight:700;color:#fcd68a}
+.stage[data-ended="true"] .arena:not(.still){height:84px}
+@keyframes lunge{40%{transform:translateX(34px)}}
+@keyframes slash{35%{opacity:1;transform:rotate(-28deg) scaleX(1)}100%{opacity:0;transform:rotate(-28deg) scaleX(1.2)}}
+@keyframes recoil{45%{transform:translateX(14px);opacity:.65}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.8)}}
+@keyframes fall{from{opacity:1;transform:translateY(0) rotate(0)}}
+@keyframes beat{0%{opacity:0;transform:translateX(-50%) scale(1.7)}60%{opacity:1;transform:translateX(-50%) scale(.95)}}
+@media(prefers-reduced-motion:reduce){.track>div{transition:none}.numbers span,.finisher,.fallen,.struck .hunter,.struck .slash,.struck .foeArt{animation:none}}
