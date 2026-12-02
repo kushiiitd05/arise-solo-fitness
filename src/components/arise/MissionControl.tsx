@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check, Flame, Trophy, Target } from "lucide-react";
 import type { DailyQuest, GameState } from "@/lib/gameReducer";
 import { nextRankInfo, type HunterRank } from "@/lib/game/xpEngine";
-import { nextWorkoutQuest, questProgress } from "./missionProgress";
+import { nextWorkoutQuest, questProgress, questUnitLabel } from "./missionProgress";
 import styles from "./MissionControl.module.css";
 
 interface Props { state: GameState; onTrain: (quest?: DailyQuest) => void; onQuests: () => void; onTrial: () => void; }
@@ -30,7 +30,7 @@ export default function MissionControl({ state, onTrain, onQuests, onTrial }: Pr
     <div className={styles.license}><span>Hunter license</span><strong>{user.rank}</strong><span>{user.jobClass === "NONE" ? "Unawakened" : user.jobClass.toLowerCase()}</span></div>
     <div className={styles.footer}>
       <div className={styles.objective}><span>{next ? "Current objective" : "Daily progress"}</span><strong>{next ? next.name : `${complete} quests cleared`}</strong></div>
-      {next && <div className={styles.questMeter}><div><span>{next.current || 0} / {next.target} reps</span><strong>+{next.xp} XP</strong></div><div className={styles.progress} role="progressbar" aria-label={`${next.name} quest progress`} aria-valuenow={questProgress(next)} aria-valuemin={0} aria-valuemax={100}><div style={{width:`${questProgress(next)}%`}} /></div></div>}
+      {next && <div className={styles.questMeter}><div><span>{next.current || 0} / {next.target} {questUnitLabel(next)}</span><strong>+{next.xp} XP</strong></div><div className={styles.progress} role="progressbar" aria-label={`${next.name} quest progress`} aria-valuenow={questProgress(next)} aria-valuemin={0} aria-valuemax={100}><div style={{width:`${questProgress(next)}%`}} /></div></div>}
       <div className={styles.nextRank}><span>{info.nextRank ? `Next license: ${info.nextRank} rank` : "Highest rank reached"}</span><strong>{info.nextRank ? ready ? "Trial available" : `Level ${user.level}/${info.levelThreshold} · ${totalXp.toLocaleString()}/${info.xpThreshold.toLocaleString()} XP` : "Keep training."}</strong></div>
     </div>
   </section>;
