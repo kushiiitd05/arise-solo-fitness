@@ -1,17 +1,21 @@
 import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
+import { parseWorkoutClaim } from "@/lib/game/workoutCatalog";
 
+/**
+ * Saves one workout session. The client sends what was done
+ * ({exerciseId, acceptedReps | durationSeconds, requestId}); the database
+ * transaction decides the XP, applies daily caps and advances quests.
+ */
 export async function POST(req: NextRequest) {
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await req.json().catch(() => null);
-  if (!Number.isSafeInteger(body?.amount) || body.amount <= 0 || body.amount > 100_000 ||
-    typeof body.requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)) {
-    return NextResponse.json({ error: "Invalid workout reward" }, { status: 400 });
-  }
-  const { data, error } = await supabaseServer.rpc("award_workout_xp", {
-    p_user_id: userId, p_amount: body.amount, p_request_id: body.requestId,
+  const claim = parseWorkoutClaim(await req.json().catch(() => null));
+  if (!claim) return NextResponse.json({ error: "Invalid workout session" }, { status: 400 });
+  const { data, error } = await supabaseServer.rpc("record_workout_session", {
+    p_user_id: userId, p_request_id: claim.requestId, p_exercise_id: claim.exerciseId,
+    p_units: claim.units, p_active_seconds: claim.activeSeconds,
   });
   if (error) {
     const status = error.code === "P0002" ? 404 : error.code === "22023" ? 400 : 500;
