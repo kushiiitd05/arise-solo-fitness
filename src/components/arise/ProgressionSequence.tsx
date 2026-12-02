@@ -8,8 +8,8 @@ import type { ProgressionReceipt } from "@/lib/game/progressionReceipt";
 import styles from "./ProgressionSequence.module.css";
 
 /** Presentation only: every number comes from an already committed reward. */
-export default function ProgressionSequence({ receipt, exercise, reps, demoMode, onClose }: {
-  receipt: ProgressionReceipt; exercise: string; reps: number; demoMode: boolean; onClose: () => void;
+export default function ProgressionSequence({ receipt, exercise, reps, timed = false, cleared = true, demoMode, onClose }: {
+  receipt: ProgressionReceipt; exercise: string; reps: number; timed?: boolean; cleared?: boolean; demoMode: boolean; onClose: () => void;
 }) {
   const reducedMotion = useReducedMotion();
   const [step, setStep] = useState(0);
@@ -22,6 +22,7 @@ export default function ProgressionSequence({ receipt, exercise, reps, demoMode,
   const shownLevel = bar?.level ?? receipt.after.level;
   const shownXp = bar?.toXp ?? receipt.after.currentXp;
   const required = bar?.required ?? Math.floor(1000 * Math.pow(receipt.after.level, 1.35));
+  const unit = timed ? "second" : "rep";
 
   useEffect(() => {
     if (played.current) return;
@@ -42,7 +43,17 @@ export default function ProgressionSequence({ receipt, exercise, reps, demoMode,
 
   return <section className={styles.result} aria-label="Saved workout result">
     <div className={styles.topline}><span><Check size={15} />{demoMode ? "Saved to this demo" : "Progress saved"}</span><button role="switch" aria-label="System sounds" aria-checked={sound} onClick={() => setSystemSoundsEnabled(!sound)}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}<span>Sound {sound ? "on" : "off"}</span></button></div>
-    <div className={styles.title}><p>{exercise} · {reps} {reps === 1 ? "rep" : "reps"}</p><h2>MISSION CLEARED</h2><span>Every session leaves a mark.</span></div>
+    {receipt.levelsGained > 0 && (
+      // The slot is reserved up front so revealing the level does not shift the result.
+      <div className={styles.banner} data-ready={finished} role="status" aria-label="Level up">
+        {finished && <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reducedMotion ? 0 : 0.25 }}>
+          <span className={styles.bannerTitle}>LEVEL UP</span>
+          <p className={styles.bannerLevels}>Level {receipt.before.level} <ArrowUpRight size={22} /> {receipt.after.level}</p>
+          <p>+{receipt.statPointsGained} stat points available to allocate.</p>
+        </motion.div>}
+      </div>
+    )}
+    <div className={styles.title}><p>{exercise} · {reps} {reps === 1 ? unit : `${unit}s`}</p><h2>{cleared ? "MISSION CLEARED" : "SET SAVED"}</h2><span>{cleared ? "Every session leaves a mark." : "Ended early. Your logged work counts as it stands."}</span></div>
     <div className={styles.reward}><span>XP earned</span><strong>+{receipt.xpEarned.toLocaleString()}</strong><div><span>Workout <b>+{receipt.workoutXp}</b></span>{receipt.questXp > 0 && <span>Daily quests <b>+{receipt.questXp}</b></span>}</div></div>
     <div className={styles.progress}>
       <div className={styles.level}><span>Hunter level <strong>{shownLevel}</strong></span><span>{shownXp.toLocaleString()} / {required.toLocaleString()} XP</span></div>
@@ -53,7 +64,7 @@ export default function ProgressionSequence({ receipt, exercise, reps, demoMode,
     </div>
     <motion.div key={finished ? "milestones" : "transfer"} className={styles.milestone} aria-live="polite" aria-atomic="true" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }}>
       {finished ? <>
-        {receipt.levelsGained > 0 ? <><span className={styles.levelUp}>LEVEL UP</span><h3>Level {receipt.before.level} <ArrowUpRight size={23} /> {receipt.after.level}</h3><p>+{receipt.statPointsGained} stat points available to allocate.</p></> : <><h3>One session stronger.</h3><p>{required - receipt.after.currentXp} XP to level {receipt.after.level + 1}.</p></>}
+        <h3>One session stronger.</h3><p>{required - receipt.after.currentXp} XP to level {receipt.after.level + 1}.</p>
         {receipt.dailyCleared && <p className={styles.bonus}>Daily quests cleared. Reward included above.</p>}
         {receipt.newTrialRank && <p className={styles.bonus}>Rank {receipt.newTrialRank} trial is now available from hunter status.</p>}
         {receipt.chaptersGained > 0 && <p className={styles.bonus}>New training chapter unlocked.</p>}
