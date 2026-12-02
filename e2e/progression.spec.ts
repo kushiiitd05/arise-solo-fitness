@@ -49,7 +49,8 @@ test("archive exposes all characters, the shadow roster and training arcs", asyn
   await page.getByRole("tab", { name: /Shadows/ }).click();
   await expect(page.getByRole("group", { name: "All shadow soldiers" }).getByRole("button")).toHaveCount(17);
   await page.getByRole("tab", { name: /Training story/ }).click();
-  await expect(page.getByRole("progressbar")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Hunter codex" }).getByRole("progressbar")).toHaveCount(8);
+  await expect(page.getByRole("heading", { name: "The Held Evening" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Start a workout" }).click();
   await expect(page.getByRole("dialog", { name: "Workout mission" })).toBeVisible();
