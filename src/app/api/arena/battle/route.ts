@@ -1,143 +1,77 @@
 import { getUserId } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseServer as supabase } from "@/lib/supabase-server";
-import { calculateRatingChange } from "@/lib/game/xpEngine";
+import { supabaseServer } from "@/lib/supabase-server";
 import {
   computeCPI,
   computePerfMod,
   computeWinProbability,
   rollOutcome,
   generateOpponentStats,
-  XP_BY_RANK,
   TARGET_REPS,
   type BattleExercise,
 } from "@/lib/game/battleEngine";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Display-only names from matchmaking (fallback list or local AI): letters, digits, spaces, simple punctuation. */
+const SAFE_NAME = /^[\p{L}\p{N} '.-]{1,40}$/u;
+const MAX_REPS_MULTIPLIER = 5;
+const DB_ERRORS: Readonly<Record<string, number>> = Object.freeze({ "42501": 403, "54000": 429, "22023": 400, P0002: 404 });
 
+interface BattleRequest {
+  readonly exercise: BattleExercise;
+  readonly reps: number;
+  readonly requestId: string;
+  readonly opponentName: string | null;
+}
 
+function parseBattle(body: unknown): BattleRequest | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const input = body as Record<string, unknown>;
+  const exercise = input.exercise as BattleExercise;
+  if (typeof exercise !== "string" || !Object.prototype.hasOwnProperty.call(TARGET_REPS, exercise)) return null;
+  const reps = input.repsSubmitted;
+  if (!Number.isSafeInteger(reps) || (reps as number) < 0 || (reps as number) > TARGET_REPS[exercise] * MAX_REPS_MULTIPLIER) return null;
+  if (typeof input.requestId !== "string" || !UUID.test(input.requestId)) return null;
+  const name = typeof input.opponentName === "string" ? input.opponentName.trim() : "";
+  return { exercise, reps: reps as number, requestId: input.requestId.toLowerCase(), opponentName: SAFE_NAME.test(name) ? name : null };
+}
+
+/**
+ * Resolves one arena battle. The outcome is rolled here from saved stats;
+ * public.record_arena_battle then enforces the rank gate and daily limit,
+ * replays a repeated requestId, applies ELO to the locked rating and commits XP.
+ */
 export async function POST(req: NextRequest) {
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const battle = parseBattle(await req.json().catch(() => null));
+  if (!battle) return NextResponse.json({ error: "Invalid battle request" }, { status: 400 });
 
-  const body = await req.json().catch(() => null);
-  const { exercise, repsSubmitted, opponentName } = body || {};
-
-  if (!exercise || repsSubmitted === undefined || repsSubmitted === null) {
-    return NextResponse.json({ error: "Missing required fields: exercise, repsSubmitted" }, { status: 400 });
-  }
-
-  const validExercises = ["PUSH-UPS", "SQUATS", "SIT-UPS", "PLANKS"];
-  if (!validExercises.includes(exercise) || typeof repsSubmitted !== "number" || !Number.isFinite(repsSubmitted) || repsSubmitted < 0 || !Number.isInteger(repsSubmitted)) {
-    return NextResponse.json({ error: "Invalid exercise or reps" }, { status: 400 });
-  }
-
-  // 1. Read player's rank and stats
-  const { data: userRow } = await supabase
+  const { data: hunter, error: profileError } = await supabaseServer
     .from("users")
-    .select("hunter_rank")
+    .select("hunter_rank, user_stats(strength, agility, vitality, intelligence)")
     .eq("id", userId)
     .maybeSingle();
+  if (profileError) return NextResponse.json({ error: "Could not load hunter" }, { status: 500 });
+  const stats = Array.isArray(hunter?.user_stats) ? hunter.user_stats[0] : hunter?.user_stats;
+  if (!hunter || !stats) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (hunter.hunter_rank === "E") return NextResponse.json({ error: "Arena requires Rank D" }, { status: 403 });
 
-  if (!userRow) return NextResponse.json({ error: "User not found" }, { status: 404 });
-
-  const { data: statsRow } = await supabase
-    .from("user_stats")
-    .select("strength, agility, vitality, intelligence, pvp_rating, pvp_wins, pvp_losses")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (!statsRow) return NextResponse.json({ error: "User stats not found" }, { status: 404 });
-
-  // 2. Generate opponent stats server-side (for computation only — name comes from client body)
-  const opponent = generateOpponentStats(userRow.hunter_rank || "D");
-  // Use opponentName from request body: client already showed this name to player during matchmaking.
-  // Use opponentRank from request body for XP lookup; opponent.rank is used for stat generation bracket only.
-  const resolvedName = typeof opponentName === "string" ? opponentName.slice(0, 60) : opponent.name;
-  const resolvedRank = opponent.rank; // Rewards always use the server-generated bracket.
-
-  // 3. Validate and compute battle result
-  const VALID_EXERCISES: BattleExercise[] = ["PUSH-UPS", "SQUATS", "SIT-UPS", "PLANKS"];
-  const castedExercise = (VALID_EXERCISES.includes(exercise as BattleExercise)
-    ? exercise
-    : "PUSH-UPS") as BattleExercise;
-  const maxReps = (TARGET_REPS[castedExercise] ?? 50) * 5;
-  const safeReps = Math.min(Number(repsSubmitted), maxReps); // cheating protection: cap at 5× target
-
-  const playerCPI = computeCPI(
-    { strength: statsRow.strength, agility: statsRow.agility, vitality: statsRow.vitality, intelligence: statsRow.intelligence },
-    castedExercise
-  );
-  const opponentCPI = computeCPI(opponent.stats, castedExercise);
-  const perfMod = computePerfMod(safeReps, castedExercise);
-  const winProbability = computeWinProbability(playerCPI, opponentCPI, perfMod);
+  const opponent = generateOpponentStats(hunter.hunter_rank);
+  const playerCPI = computeCPI(stats, battle.exercise);
+  const opponentCPI = computeCPI(opponent.stats, battle.exercise);
+  const winProbability = computeWinProbability(playerCPI, opponentCPI, computePerfMod(battle.reps, battle.exercise));
   const outcome = rollOutcome(winProbability, playerCPI, opponentCPI);
 
-  // 4. Compute XP and rating change
-  const xpEntry = XP_BY_RANK[resolvedRank] ?? XP_BY_RANK["D"];
-  const xpChange = xpEntry[outcome.toLowerCase() as "win" | "draw" | "loss"] ?? 0;
-
-  let ratingChange: number;
-  const myRating = statsRow.pvp_rating ?? 1000;
-  const oppRating = opponent.baseRating;
-  if (outcome === "WIN") {
-    ratingChange = calculateRatingChange(myRating, oppRating, true);
-  } else if (outcome === "LOSS") {
-    ratingChange = calculateRatingChange(myRating, oppRating, false);
-  } else {
-    // DRAW: standard ELO draw formula
-    const expected = 1 / (1 + Math.pow(10, (oppRating - myRating) / 400));
-    ratingChange = Math.round(32 * (0.5 - expected));
-  }
-
-  // 5. Persist battle record — use resolvedName (from client body) so history matches matchmaking UI
-  const { error: insertErr } = await supabase
-    .from("arena_battles")
-    .insert({
-      user_id: userId,
-      opponent_name: resolvedName,
-      opponent_rank: resolvedRank,
-      exercise,
-      outcome,
-      xp_change: xpChange,
-      rating_change: ratingChange,
-      reps_submitted: safeReps,
-    });
-
-  if (insertErr) {
-    console.error("[arena/battle] Insert error:", insertErr);
-    return NextResponse.json({ error: "DB error" }, { status: 500 });
-  }
-
-  // 6. Update user_stats: pvp_rating, pvp_wins/losses
-  const newRating = Math.max(0, myRating + ratingChange);
-  const newWins   = (statsRow.pvp_wins ?? 0)   + (outcome === "WIN"  ? 1 : 0);
-  const newLosses = (statsRow.pvp_losses ?? 0)  + (outcome === "LOSS" ? 1 : 0);
-
-  await supabase
-    .from("user_stats")
-    .update({ pvp_rating: newRating, pvp_wins: newWins, pvp_losses: newLosses })
-    .eq("user_id", userId);
-
-  // 7. Chain XP award (non-fatal — rank advance / stat points handled in /api/xp/award)
-  if (xpChange > 0) {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-    await fetch(`${baseUrl}/api/xp/award`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": req.headers.get("authorization")!,
-      },
-      body: JSON.stringify({ amount: xpChange, reason: "arena_battle" }),
-    }).catch((err) => console.error("[arena/battle] XP award chain failed:", err));
-  }
-
-  return NextResponse.json({
-    outcome,
-    xpChange,
-    ratingChange,
-    newRating,
-    opponentName: resolvedName,
-    opponentRank: resolvedRank,
-    winProbability,
+  const { data, error } = await supabaseServer.rpc("record_arena_battle", {
+    p_user_id: userId, p_request_id: battle.requestId, p_exercise: battle.exercise, p_reps: battle.reps,
+    p_opponent_name: battle.opponentName ?? opponent.name, p_opponent_rank: opponent.rank,
+    p_opponent_rating: opponent.baseRating, p_outcome: outcome,
   });
+  if (error) {
+    const status = DB_ERRORS[error.code] ?? 500;
+    if (status === 500) console.error("[arena/battle] Transaction failed:", error);
+    return NextResponse.json({ error: status === 500 ? "Could not save battle" : error.message }, { status });
+  }
+  return NextResponse.json({ ...data, winProbability });
 }
