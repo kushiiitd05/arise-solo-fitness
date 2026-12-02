@@ -20,6 +20,10 @@ describe("persistent system sound preference",()=>{
  it("loads a saved mute preference before the first interaction",async()=>{
   localStorage.setItem("arise_system_sounds","false");const audio=await import("./audio");expect(audio.getSystemSoundsEnabled()).toBe(false);audio.systemAudio?.playDungeon();vi.runAllTimers();expect(constructed).not.toHaveBeenCalled();
  });
+ it("keeps combat hit cues silent while muted and audible when enabled",async()=>{
+  const audio=await import("./audio");audio.setSystemSoundsEnabled(false);audio.systemAudio?.playHit();audio.systemAudio?.playFinisher();vi.runAllTimers();expect(constructed).not.toHaveBeenCalled();
+  audio.setSystemSoundsEnabled(true);audio.systemAudio?.playHit();expect(started).toHaveBeenCalledOnce();audio.systemAudio?.playFinisher();vi.runAllTimers();expect(started.mock.calls.length).toBeGreaterThan(1);
+ });
  it("keeps the setting functional when browser storage cannot be written",async()=>{
   vi.spyOn(window.localStorage,"setItem").mockImplementation(()=>{throw new Error("Storage blocked");});const audio=await import("./audio");audio.setSystemSoundsEnabled(false);expect(audio.getSystemSoundsEnabled()).toBe(false);audio.systemAudio?.playMana();expect(constructed).not.toHaveBeenCalled();
  });
