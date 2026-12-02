@@ -90,6 +90,17 @@ class AudioEngine {
     this.beep(800, "sine", 0.1, 0.5);
   }
 
+  /** A short, low strike for each logged hit */
+  playHit() {
+    this.beep(220, "square", 0.08, 0.35);
+  }
+
+  /** Heavier two-note blow when the prescribed target is complete */
+  playFinisher() {
+    this.beep(110, "sawtooth", 0.25, 0.5);
+    setTimeout(() => this.beep(330, "triangle", 0.3, 0.5), 90);
+  }
+
   /** Error or rejection sound */
   playError() {
     this.beep(150, "sawtooth", 0.3, 0.4);
