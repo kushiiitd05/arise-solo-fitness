@@ -1197,6 +1197,935 @@ GRANT EXECUTE ON FUNCTION public.award_workout_xp(uuid, integer, uuid) TO servic
 GRANT EXECUTE ON FUNCTION public.advance_hunter_rank(uuid, text, boolean) TO service_role;
 
 
+-- Source: migrations/20261202000000_lock_down_client_writes.sql
+-- Browser clients hold the public anon key, so RLS is the only guard on direct
+-- table access. Progression, quests, inventory and history are written only by
+-- server routes (service role) and SECURITY DEFINER transactions.
+
+-- 1. Drop client write policies that let a hunter edit their own progression.
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.users;
+DROP POLICY IF EXISTS "Users can update their own stats" ON public.user_stats;
+DROP POLICY IF EXISTS "Users can manage their own daily quests" ON public.daily_quests;
+DROP POLICY IF EXISTS "Users can read their own daily quests" ON public.daily_quests;
+CREATE POLICY "Users can read their own daily quests" ON public.daily_quests
+  FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can insert their own items" ON public.user_inventory;
+DROP POLICY IF EXISTS "Users can update their own items" ON public.user_inventory;
+DROP POLICY IF EXISTS "Users can insert their own workout logs" ON public.workout_logs;
+
+-- 2. Enable RLS on every table that shipped without it.
+ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.shadows ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.friends ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_achievements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leaderboards ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.xp_curves ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.achievements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quest_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quest_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dungeons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dungeon_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exercises ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workouts ENABLE ROW LEVEL SECURITY;
+
+-- 3. Read-only access: shared catalogs for everyone, personal rows for their owner.
+DROP POLICY IF EXISTS "Anyone can read items" ON public.items;
+CREATE POLICY "Anyone can read items" ON public.items FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read shadows" ON public.shadows;
+CREATE POLICY "Anyone can read shadows" ON public.shadows FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read XP curves" ON public.xp_curves;
+CREATE POLICY "Anyone can read XP curves" ON public.xp_curves FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read achievements" ON public.achievements;
+CREATE POLICY "Anyone can read achievements" ON public.achievements FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read quest templates" ON public.quest_templates;
+CREATE POLICY "Anyone can read quest templates" ON public.quest_templates FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read dungeons" ON public.dungeons;
+CREATE POLICY "Anyone can read dungeons" ON public.dungeons FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Anyone can read exercises" ON public.exercises;
+CREATE POLICY "Anyone can read exercises" ON public.exercises FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Hunters can read leaderboards" ON public.leaderboards;
+CREATE POLICY "Hunters can read leaderboards" ON public.leaderboards FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS "Users can read their notifications" ON public.notifications;
+CREATE POLICY "Users can read their notifications" ON public.notifications FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can read their friendships" ON public.friends;
+CREATE POLICY "Users can read their friendships" ON public.friends FOR SELECT TO authenticated USING (auth.uid() = user_id OR auth.uid() = friend_id);
+DROP POLICY IF EXISTS "Users can read their achievements" ON public.user_achievements;
+CREATE POLICY "Users can read their achievements" ON public.user_achievements FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can read their quest progress" ON public.quest_progress;
+CREATE POLICY "Users can read their quest progress" ON public.quest_progress FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can read their dungeon runs" ON public.dungeon_runs;
+CREATE POLICY "Users can read their dungeon runs" ON public.dungeon_runs FOR SELECT TO authenticated
+  USING (auth.uid() = user_id OR auth.uid() = ANY(participants));
+DROP POLICY IF EXISTS "Users can read their workouts" ON public.workouts;
+CREATE POLICY "Users can read their workouts" ON public.workouts FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+-- 4. Defence in depth: remove the default Supabase write grants from the API
+--    roles on every non-social table. Guild chat/membership keep their policies.
+DO $$
+DECLARE target record;
+BEGIN
+  FOR target IN
+    SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind = 'r'
+      AND c.relname NOT IN ('guild_chat_messages', 'guild_members', 'guilds')
+  LOOP
+    EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.%I FROM anon, authenticated', target.relname);
+  END LOOP;
+END;
+$$;
+
+
+-- Source: migrations/20261202000001_starter_items.sql
+-- Starter items used to be seeded and granted from the browser, which could run
+-- twice (double grants) and needed client INSERT rights on user_inventory.
+-- The catalog is now seeded here and granted once, server-side, at signup.
+
+-- 1. Seed the starter catalog once. Skip names an older client seed already created.
+INSERT INTO public.items (id, name, item_type, rarity, description, effects, emoji)
+SELECT s.id, s.name, s.item_type::"ItemType", s.rarity::"ItemRarity", s.description, s.effects, s.emoji
+FROM (VALUES
+  ('b1a2c3d4-0001-4000-8000-000000000001'::uuid, 'Hunter''s Badge',     'EQUIPMENT',       'COMMON',   'Proof of awakening. +5 STR',  '{"strength": 5}'::jsonb,               '🏅'),
+  ('b1a2c3d4-0002-4000-8000-000000000002'::uuid, 'Mana Stone (Small)', 'CONSUMABLE',      'COMMON',   'Restores 20 MP on use',       '{"mp": 20}'::jsonb,                    '💎'),
+  ('b1a2c3d4-0003-4000-8000-000000000003'::uuid, 'Health Potion',      'CONSUMABLE',      'COMMON',   'Restores 50 HP on use',       '{"hp": 50}'::jsonb,                    '🧪'),
+  ('b1a2c3d4-0004-4000-8000-000000000004'::uuid, 'Iron Dagger',        'EQUIPMENT',       'UNCOMMON', 'Starting weapon. +10 STR',    '{"strength": 10, "agility": 5}'::jsonb, '🗡️'),
+  ('b1a2c3d4-0005-4000-8000-000000000005'::uuid, 'Shadow Essence',     'SHADOW_FRAGMENT', 'RARE',     'Crystallized shadow energy.', '{"shadow_extract": 1}'::jsonb,         '🌑')
+) AS s(id, name, item_type, rarity, description, effects, emoji)
+WHERE NOT EXISTS (SELECT 1 FROM public.items i WHERE i.name = s.name)
+ON CONFLICT (id) DO NOTHING;
+
+-- 2. Collapse earlier double grants, then make (user, item) unique.
+WITH ranked AS (
+  SELECT id, row_number() OVER (PARTITION BY user_id, item_id ORDER BY acquired_at, id) AS position,
+    bool_or(COALESCE(equipped, false)) OVER (PARTITION BY user_id, item_id) AS any_equipped
+  FROM public.user_inventory
+)
+UPDATE public.user_inventory ui SET equipped = ranked.any_equipped
+FROM ranked WHERE ui.id = ranked.id AND ranked.position = 1;
+WITH ranked AS (
+  SELECT id, row_number() OVER (PARTITION BY user_id, item_id ORDER BY acquired_at, id) AS position
+  FROM public.user_inventory
+)
+DELETE FROM public.user_inventory ui USING ranked WHERE ui.id = ranked.id AND ranked.position > 1;
+CREATE UNIQUE INDEX IF NOT EXISTS user_inventory_user_id_item_id_key ON public.user_inventory (user_id, item_id);
+
+-- 3. Idempotent grant. A hunter who already owns an item of the same name
+--    (including a duplicate catalog row from an old client seed) gets nothing.
+CREATE OR REPLACE FUNCTION public.grant_starter_items(p_user_id uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE granted integer;
+BEGIN
+  INSERT INTO public.user_inventory (user_id, item_id, equipped, quantity)
+  SELECT p_user_id, canonical.id, starter.equipped, starter.quantity
+  FROM (VALUES
+    ('Hunter''s Badge', true, 1), ('Mana Stone (Small)', false, 3), ('Health Potion', false, 3),
+    ('Iron Dagger', false, 1), ('Shadow Essence', false, 3)
+  ) AS starter(name, equipped, quantity)
+  JOIN LATERAL (
+    SELECT i.id FROM public.items i WHERE i.name = starter.name ORDER BY i.created_at, i.id LIMIT 1
+  ) canonical ON true
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.user_inventory owned JOIN public.items owned_item ON owned_item.id = owned.item_id
+    WHERE owned.user_id = p_user_id AND owned_item.name = starter.name
+  )
+  ON CONFLICT (user_id, item_id) DO NOTHING;
+  GET DIAGNOSTICS granted = ROW_COUNT;
+  RETURN granted;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.grant_starter_items(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.grant_starter_items(uuid) TO service_role;
+
+-- 4. Grant at signup, inside the existing auth trigger.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  INSERT INTO public.users (id, username, email, avatar_url, hunter_rank, level)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'username', SPLIT_PART(NEW.email, '@', 1)),
+    NEW.email,
+    NEW.raw_user_meta_data->>'avatar_url',
+    'E',
+    1
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.user_stats (
+    user_id,
+    strength, vitality, agility, intelligence, perception, sense,
+    available_stat_points, total_workouts, current_streak, pvp_rating
+  )
+  VALUES (NEW.id, 10, 10, 10, 10, 10, 10, 0, 0, 0, 1000)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  PERFORM public.grant_starter_items(NEW.id);
+  RETURN NEW;
+END;
+$$;
+
+-- 5. Backfill hunters whose browser grant failed or never ran (idempotent).
+SELECT public.grant_starter_items(id) FROM public.users;
+
+
+-- Source: migrations/20261202000002_daily_quest_settlement.sql
+-- Daily quest settlement is server-only:
+--  * the all-day reward is clamped per quest from the saved hunter level, never
+--    trusted from quest JSON (B);
+--  * the streak is written in the same transaction as the first daily clear (F);
+--  * the missed-day penalty is decided and recorded here, and is informational
+--    only: it never removes XP, levels, stat points or the best streak (F).
+-- Lock order everywhere: users -> daily_quests -> user_stats.
+
+CREATE OR REPLACE FUNCTION public.settle_daily_quests(p_user_id uuid, p_daily_id uuid, p_next_quests jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  hunter public.users%ROWTYPE;
+  daily public.daily_quests%ROWTYPE;
+  stats public.user_stats%ROWTYPE;
+  done boolean;
+  reward integer := 0;
+  -- 24 = the largest xpMult x class modifier x HARD multiplier questEngine can issue.
+  per_quest_cap integer;
+  chapters integer;
+  unlock boolean := false;
+  streak integer;
+  xp_result jsonb;
+BEGIN
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO daily FROM public.daily_quests WHERE id = p_daily_id AND user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Daily quest record not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO stats FROM public.user_stats WHERE user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User stats not found' USING ERRCODE = 'P0002'; END IF;
+  IF p_next_quests IS NULL OR jsonb_typeof(p_next_quests) <> 'array' THEN
+    RAISE EXCEPTION 'Invalid quest list' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT count(*) > 0 AND bool_and(COALESCE((value->>'completed')::boolean, false))
+    INTO done FROM jsonb_array_elements(p_next_quests);
+  chapters := COALESCE(hunter.chapters_unlocked, 1);
+  streak := COALESCE(stats.current_streak, 0);
+
+  -- Legacy all_completed rows have already been rewarded by the previous route.
+  IF done AND NOT COALESCE(daily.all_completed, false) AND NOT COALESCE(daily.bonus_xp_claimed, false) THEN
+    per_quest_cap := 24 * GREATEST(10, hunter.level * 2);
+    SELECT COALESCE(sum(LEAST(per_quest_cap, GREATEST(0, floor(
+      CASE WHEN jsonb_typeof(value->'xp_reward') = 'number' THEN (value->>'xp_reward')::numeric
+           WHEN jsonb_typeof(value->'xp') = 'number' THEN (value->>'xp')::numeric
+           ELSE 0 END)))), 0)
+      INTO reward FROM jsonb_array_elements(p_next_quests) WITH ORDINALITY WHERE ordinality <= 4;
+    reward := LEAST(reward, 100000);
+    xp_result := public.apply_hunter_xp(p_user_id, reward);
+    unlock := chapters < 4;
+    chapters := LEAST(chapters + 1, 4);
+    UPDATE public.users SET chapters_unlocked = chapters WHERE id = p_user_id;
+    streak := CASE WHEN EXISTS (
+      SELECT 1 FROM public.daily_quests WHERE user_id = p_user_id
+        AND quest_date = daily.quest_date - 1 AND COALESCE(all_completed, false)
+    ) THEN GREATEST(streak, 0) + 1 ELSE 1 END;
+    UPDATE public.user_stats SET current_streak = streak,
+      longest_streak = GREATEST(COALESCE(longest_streak, 0), streak) WHERE user_id = p_user_id;
+  ELSE
+    xp_result := public.apply_hunter_xp(p_user_id, 0);
+  END IF;
+
+  UPDATE public.daily_quests SET quests = p_next_quests, all_completed = done,
+    bonus_xp_claimed = COALESCE(bonus_xp_claimed, false) OR done WHERE id = daily.id;
+  RETURN jsonb_build_object(
+    'quests', p_next_quests, 'allCompleted', done, 'xpEarned', reward,
+    'leveledUp', (xp_result->>'newLevel')::integer > hunter.level, 'newLevel', xp_result->'newLevel',
+    'newRank', hunter.hunter_rank, 'newXp', xp_result->'newXp', 'statPointsAwarded', xp_result->'statPointsAwarded',
+    'chapters_unlocked', chapters, 'chapter_newly_unlocked', unlock,
+    'currentStreak', streak, 'penaltyRisk', NOT done
+  );
+END;
+$$;
+
+-- Completion confirms progress already recorded by a saved workout session.
+-- Direct progress writes (p_complete = false) are retired: they let a client
+-- claim reps that were never submitted as a workout.
+CREATE OR REPLACE FUNCTION public.record_quest_progress(
+  p_user_id uuid, p_quest_id text, p_current numeric DEFAULT NULL,
+  p_complete boolean DEFAULT false
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $$
+DECLARE
+  daily public.daily_quests%ROWTYPE;
+  quest jsonb;
+  next_quests jsonb;
+BEGIN
+  IF p_quest_id IS NULL OR p_quest_id = '' THEN
+    RAISE EXCEPTION 'Invalid quest ID' USING ERRCODE = '22023';
+  END IF;
+  IF NOT COALESCE(p_complete, false) THEN
+    RAISE EXCEPTION 'Quest progress is recorded from saved workout sessions' USING ERRCODE = '22023';
+  END IF;
+  PERFORM 1 FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO daily FROM public.daily_quests
+    WHERE user_id = p_user_id AND quest_date = (now() AT TIME ZONE 'UTC')::date FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Daily quest record not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT value INTO quest FROM jsonb_array_elements(daily.quests) WHERE value->>'id' = p_quest_id;
+  IF quest IS NULL THEN RAISE EXCEPTION 'Quest not found' USING ERRCODE = 'P0002'; END IF;
+  IF COALESCE((quest->>'current')::numeric, 0) < (quest->>'target')::numeric THEN
+    RAISE EXCEPTION 'Quest target has not been reached' USING ERRCODE = '22023';
+  END IF;
+  SELECT jsonb_agg(CASE WHEN value->>'id' = p_quest_id THEN
+    value || jsonb_build_object('current', (value->>'target')::numeric, 'completed', true)
+    ELSE value END ORDER BY ordinality)
+    INTO next_quests FROM jsonb_array_elements(daily.quests) WITH ORDINALITY;
+  RETURN public.settle_daily_quests(p_user_id, daily.id, next_quests)
+    || jsonb_build_object('success', true, 'questId', p_quest_id, 'newCurrent', (quest->>'target')::numeric);
+END;
+$$;
+
+-- Called once per app load. Flags yesterday's uncleared quest row once and
+-- resets the current streak when the chain is broken. No XP or stats change.
+CREATE OR REPLACE FUNCTION public.check_daily_penalty(p_user_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  today date := (now() AT TIME ZONE 'UTC')::date;
+  missed public.daily_quests%ROWTYPE;
+  has_missed_row boolean;
+  yesterday_cleared boolean;
+  today_cleared boolean;
+  penalty boolean := false;
+  streak integer;
+BEGIN
+  PERFORM 1 FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO missed FROM public.daily_quests WHERE user_id = p_user_id AND quest_date = today - 1 FOR UPDATE;
+  has_missed_row := FOUND;
+  yesterday_cleared := has_missed_row AND COALESCE(missed.all_completed, false);
+  today_cleared := EXISTS (SELECT 1 FROM public.daily_quests
+    WHERE user_id = p_user_id AND quest_date = today AND COALESCE(all_completed, false));
+  IF has_missed_row AND NOT yesterday_cleared AND NOT COALESCE(missed.penalty_triggered, false) THEN
+    UPDATE public.daily_quests SET penalty_triggered = true WHERE id = missed.id;
+    penalty := true;
+  END IF;
+  IF NOT yesterday_cleared AND NOT today_cleared THEN
+    UPDATE public.user_stats SET current_streak = 0 WHERE user_id = p_user_id AND COALESCE(current_streak, 0) <> 0;
+  END IF;
+  SELECT COALESCE(current_streak, 0) INTO streak FROM public.user_stats WHERE user_id = p_user_id;
+  RETURN jsonb_build_object('penalty', penalty, 'missedDate', CASE WHEN penalty THEN today - 1 END,
+    'currentStreak', COALESCE(streak, 0));
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.settle_daily_quests(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_quest_progress(uuid, text, numeric, boolean) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_daily_penalty(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.settle_daily_quests(uuid, uuid, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_quest_progress(uuid, text, numeric, boolean) TO service_role;
+GRANT EXECUTE ON FUNCTION public.check_daily_penalty(uuid) TO service_role;
+
+
+-- Source: migrations/20261202000003_workout_sessions.sql
+-- Workout XP is computed by the server from accepted work on an allowlisted
+-- exercise, the saved level and the saved rank. The client only sends
+-- {exerciseId, accepted reps or seconds, requestId}. Claims are idempotent per
+-- request ID, bounded per session and per UTC day, and the same transaction
+-- advances the matching daily quest. Reps remain self-reported input.
+
+-- 1. Allowlist (mirrors src/lib/game/workoutCatalog.ts; a unit test compares them).
+CREATE TABLE IF NOT EXISTS public.workout_exercises (
+  id text PRIMARY KEY,
+  quest_type text NOT NULL,
+  unit text NOT NULL CHECK (unit IN ('REPS', 'SECONDS')),
+  xp_per_unit integer NOT NULL CHECK (xp_per_unit > 0 AND xp_per_unit <= 100),
+  max_units_per_session integer NOT NULL CHECK (max_units_per_session > 0 AND max_units_per_session <= 3600)
+);
+INSERT INTO public.workout_exercises (id, quest_type, unit, xp_per_unit, max_units_per_session) VALUES
+  ('pushup', 'PUSHUP', 'REPS', 10, 200),
+  ('diamond_pushup', 'PUSHUP', 'REPS', 15, 200),
+  ('wide_pushup', 'PUSHUP', 'REPS', 12, 200),
+  ('squat', 'SQUAT', 'REPS', 12, 200),
+  ('jump_squat', 'SQUAT', 'REPS', 18, 200),
+  ('situp', 'SITUP', 'REPS', 15, 200),
+  ('burpee', 'BURPEE', 'REPS', 20, 200),
+  ('lunge', 'LUNGE', 'REPS', 18, 200),
+  ('plank', 'PLANK', 'SECONDS', 3, 600)
+ON CONFLICT (id) DO UPDATE SET quest_type = EXCLUDED.quest_type, unit = EXCLUDED.unit,
+  xp_per_unit = EXCLUDED.xp_per_unit, max_units_per_session = EXCLUDED.max_units_per_session;
+ALTER TABLE public.workout_exercises ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Anyone can read workout exercises" ON public.workout_exercises;
+CREATE POLICY "Anyone can read workout exercises" ON public.workout_exercises FOR SELECT USING (true);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.workout_exercises FROM anon, authenticated;
+
+-- 2. Claims remember what was accepted and the exact outcome for retries.
+ALTER TABLE public.workout_reward_claims DROP CONSTRAINT IF EXISTS workout_reward_claims_amount_check;
+ALTER TABLE public.workout_reward_claims ADD CONSTRAINT workout_reward_claims_amount_check CHECK (amount >= 0 AND amount <= 100000);
+ALTER TABLE public.workout_reward_claims ADD COLUMN IF NOT EXISTS exercise_id text REFERENCES public.workout_exercises(id);
+ALTER TABLE public.workout_reward_claims ADD COLUMN IF NOT EXISTS unit text;
+ALTER TABLE public.workout_reward_claims ADD COLUMN IF NOT EXISTS units_requested integer;
+ALTER TABLE public.workout_reward_claims ADD COLUMN IF NOT EXISTS units_accepted integer NOT NULL DEFAULT 0;
+ALTER TABLE public.workout_reward_claims ADD COLUMN IF NOT EXISTS result jsonb;
+CREATE INDEX IF NOT EXISTS workout_reward_claims_user_day_idx ON public.workout_reward_claims (user_id, created_at);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.workout_reward_claims FROM anon, authenticated;
+
+-- 3. The client-decided amount path is removed outright.
+DROP FUNCTION IF EXISTS public.award_workout_xp(uuid, integer, uuid);
+
+CREATE OR REPLACE FUNCTION public.record_workout_session(
+  p_user_id uuid, p_request_id uuid, p_exercise_id text, p_units integer, p_active_seconds integer DEFAULT 0
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  reps_cap integer := 1000;
+  seconds_cap integer := 1800;
+  max_sessions integer := 40;
+  day_start timestamptz := (((now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC');
+  active_seconds integer := COALESCE(p_active_seconds, 0);
+  exercise public.workout_exercises%ROWTYPE;
+  hunter public.users%ROWTYPE;
+  claim public.workout_reward_claims%ROWTYPE;
+  daily public.daily_quests%ROWTYPE;
+  used integer; sessions integer; accepted integer; xp integer; tenths integer;
+  next_quests jsonb; settled jsonb; saved public.users%ROWTYPE; streak integer; result jsonb;
+BEGIN
+  IF p_request_id IS NULL OR p_exercise_id IS NULL OR p_units IS NULL OR p_units < 1 THEN
+    RAISE EXCEPTION 'Invalid workout session' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO exercise FROM public.workout_exercises WHERE id = p_exercise_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Unknown exercise' USING ERRCODE = '22023'; END IF;
+  IF p_units > exercise.max_units_per_session OR active_seconds < 0 OR active_seconds > 7200 THEN
+    RAISE EXCEPTION 'Workout session is outside the allowed range' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+
+  SELECT * INTO claim FROM public.workout_reward_claims WHERE user_id = p_user_id AND request_id = p_request_id;
+  IF FOUND THEN
+    IF claim.exercise_id IS DISTINCT FROM p_exercise_id OR claim.units_requested IS DISTINCT FROM p_units OR claim.result IS NULL THEN
+      RAISE EXCEPTION 'Reward request conflicts with an earlier claim' USING ERRCODE = '22023';
+    END IF;
+    RETURN claim.result || jsonb_build_object('alreadyAwarded', true);
+  END IF;
+
+  SELECT COALESCE(sum(units_accepted) FILTER (WHERE unit = exercise.unit), 0), count(*)
+    INTO used, sessions FROM public.workout_reward_claims
+    WHERE user_id = p_user_id AND created_at >= day_start;
+  accepted := CASE WHEN sessions >= max_sessions THEN 0 ELSE GREATEST(0, LEAST(p_units,
+    CASE exercise.unit WHEN 'REPS' THEN reps_cap ELSE seconds_cap END - used)) END;
+  tenths := CASE hunter.hunter_rank::text WHEN 'D' THEN 11 WHEN 'C' THEN 12 WHEN 'B' THEN 15
+    WHEN 'A' THEN 18 WHEN 'S' THEN 25 WHEN 'NATIONAL' THEN 25 ELSE 10 END;
+  xp := LEAST(100000, (accepted::bigint * exercise.xp_per_unit * (100 + 5 * GREATEST(hunter.level, 1)) * tenths) / 1000)::integer;
+
+  IF accepted > 0 THEN
+    UPDATE public.user_stats SET total_workouts = COALESCE(total_workouts, 0) + 1 WHERE user_id = p_user_id;
+    INSERT INTO public.workout_logs (user_id, started_at, completed_at, duration_seconds, total_xp_earned, exercises_completed, ar_verified)
+    VALUES (p_user_id, now() - make_interval(secs => active_seconds), now(), active_seconds, xp,
+      jsonb_build_array(jsonb_build_object('exerciseId', exercise.id, 'questType', exercise.quest_type,
+        'unit', exercise.unit, 'units', accepted, 'verification', 'SELF_REPORTED')), false);
+  END IF;
+  PERFORM public.apply_hunter_xp(p_user_id, xp);
+
+  SELECT * INTO daily FROM public.daily_quests
+    WHERE user_id = p_user_id AND quest_date = (now() AT TIME ZONE 'UTC')::date FOR UPDATE;
+  IF FOUND THEN
+    SELECT COALESCE(jsonb_agg(CASE
+      WHEN accepted > 0 AND value->>'type' = exercise.quest_type AND NOT COALESCE((value->>'completed')::boolean, false) THEN
+        value || jsonb_build_object(
+          'current', LEAST((value->>'target')::numeric, COALESCE((value->>'current')::numeric, 0) + accepted),
+          'completed', COALESCE((value->>'current')::numeric, 0) + accepted >= (value->>'target')::numeric)
+      ELSE value END ORDER BY ordinality), '[]'::jsonb)
+      INTO next_quests FROM jsonb_array_elements(daily.quests) WITH ORDINALITY;
+    settled := public.settle_daily_quests(p_user_id, daily.id, next_quests);
+  END IF;
+
+  SELECT * INTO saved FROM public.users WHERE id = p_user_id;
+  SELECT COALESCE(current_streak, 0) INTO streak FROM public.user_stats WHERE user_id = p_user_id;
+  result := jsonb_build_object(
+    'success', true, 'exerciseId', exercise.id, 'unit', exercise.unit,
+    'unitsRequested', p_units, 'unitsAccepted', accepted, 'capped', accepted < p_units,
+    'xpAwarded', xp, 'questXp', COALESCE((settled->>'xpEarned')::integer, 0),
+    'quests', COALESCE(settled->'quests', '[]'::jsonb),
+    'allCompleted', COALESCE((settled->>'allCompleted')::boolean, false),
+    'chapters_unlocked', COALESCE(saved.chapters_unlocked, 1),
+    'chapter_newly_unlocked', COALESCE((settled->>'chapter_newly_unlocked')::boolean, false),
+    'currentStreak', streak, 'prevLevel', hunter.level, 'newLevel', saved.level,
+    'newXp', saved.current_xp, 'newRank', saved.hunter_rank, 'prevRank', hunter.hunter_rank,
+    'leveledUp', saved.level > hunter.level, 'levelsGained', saved.level - hunter.level,
+    'statPointsAwarded', 3 * (saved.level - hunter.level));
+  INSERT INTO public.workout_reward_claims (user_id, request_id, amount, exercise_id, unit, units_requested, units_accepted, result)
+  VALUES (p_user_id, p_request_id, xp, exercise.id, exercise.unit, p_units, accepted, result);
+  RETURN result || jsonb_build_object('alreadyAwarded', false);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.record_workout_session(uuid, uuid, text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_workout_session(uuid, uuid, text, integer, integer) TO service_role;
+
+-- 4. Distance running is no longer generated (the app cannot measure it).
+--    Drop it from today's and future uncleared rows so those days stay clearable.
+UPDATE public.daily_quests d SET quests = (
+  SELECT COALESCE(jsonb_agg(value ORDER BY ordinality), '[]'::jsonb)
+  FROM jsonb_array_elements(d.quests) WITH ORDINALITY WHERE value->>'type' IS DISTINCT FROM 'CARDIO'
+)
+WHERE d.quest_date >= (now() AT TIME ZONE 'UTC')::date
+  AND NOT COALESCE(d.all_completed, false)
+  AND d.quests @> '[{"type": "CARDIO"}]'::jsonb;
+
+
+-- Source: migrations/20261202000004_workout_boss_raids.sql
+-- World boss raids are fed by saved workout sessions. A committed
+-- record_workout_session claim strikes the active boss in the same
+-- transaction, once per (user, request ID). There is no separate damage
+-- endpoint or extra exercise: the client never chooses a damage amount.
+-- Lock order everywhere: users -> world_bosses -> boss_participation.
+
+-- 1. The client-amount damage path is removed.
+DROP FUNCTION IF EXISTS public.damage_world_boss(uuid, uuid, integer);
+
+-- 2. One hit per saved workout session.
+CREATE TABLE IF NOT EXISTS public.boss_session_hits (
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  request_id uuid NOT NULL,
+  boss_id uuid NOT NULL REFERENCES public.world_bosses(id) ON DELETE CASCADE,
+  damage integer NOT NULL CHECK (damage > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, request_id),
+  FOREIGN KEY (user_id, request_id) REFERENCES public.workout_reward_claims(user_id, request_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS boss_session_hits_boss_idx ON public.boss_session_hits (boss_id);
+ALTER TABLE public.boss_session_hits ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Hunters can read own boss hits" ON public.boss_session_hits;
+CREATE POLICY "Hunters can read own boss hits" ON public.boss_session_hits FOR SELECT TO authenticated USING (user_id = auth.uid());
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.boss_session_hits FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.world_bosses, public.boss_participation FROM anon, authenticated;
+
+-- 3. Strike: damage = 5 x the session's server-computed XP, at most 2500 per
+--    session and never more than the boss's remaining HP. Zero-XP (capped)
+--    sessions and hunters below level 10 do not strike.
+CREATE OR REPLACE FUNCTION public.strike_world_boss_from_workout()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  min_raid_level constant integer := 10;
+  damage_per_xp constant integer := 5;
+  max_session_damage constant integer := 2500;
+  hunter_level integer; boss public.world_bosses%ROWTYPE; actual integer; newly_joined boolean;
+BEGIN
+  IF COALESCE(NEW.units_accepted, 0) <= 0 OR COALESCE(NEW.amount, 0) <= 0 THEN RETURN NEW; END IF;
+  SELECT level INTO hunter_level FROM public.users WHERE id = NEW.user_id FOR UPDATE;
+  IF NOT FOUND OR hunter_level < min_raid_level THEN RETURN NEW; END IF;
+  SELECT * INTO boss FROM public.world_bosses
+    WHERE current_hp > 0 AND expires_at > now() ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
+  IF NOT FOUND THEN RETURN NEW; END IF;
+  actual := LEAST(boss.current_hp, max_session_damage, NEW.amount::bigint * damage_per_xp)::integer;
+  INSERT INTO public.boss_session_hits (user_id, request_id, boss_id, damage)
+    VALUES (NEW.user_id, NEW.request_id, boss.id, actual) ON CONFLICT DO NOTHING;
+  IF NOT FOUND THEN RETURN NEW; END IF;
+  newly_joined := NOT EXISTS (SELECT 1 FROM public.boss_participation WHERE boss_id = boss.id AND user_id = NEW.user_id);
+  INSERT INTO public.boss_participation (boss_id, user_id, damage_dealt) VALUES (boss.id, NEW.user_id, actual)
+    ON CONFLICT (boss_id, user_id) DO UPDATE SET damage_dealt = public.boss_participation.damage_dealt + EXCLUDED.damage_dealt;
+  UPDATE public.world_bosses SET current_hp = current_hp - actual,
+    participants = participants + CASE WHEN newly_joined THEN 1 ELSE 0 END WHERE id = boss.id;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.strike_world_boss_from_workout() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.strike_world_boss_from_workout() TO service_role;
+DROP TRIGGER IF EXISTS workout_claim_strikes_world_boss ON public.workout_reward_claims;
+CREATE TRIGGER workout_claim_strikes_world_boss AFTER INSERT ON public.workout_reward_claims
+  FOR EACH ROW EXECUTE FUNCTION public.strike_world_boss_from_workout();
+
+-- 4. One raid per UTC day: an alive boss is shared; after it falls or
+--    expires, the next one spawns the following day. Returns NULL when resting.
+CREATE OR REPLACE FUNCTION public.spawn_world_boss(p_name text, p_max_hp integer, p_template_id text, p_xp_reward integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE boss public.world_bosses%ROWTYPE;
+  day_start timestamptz := (((now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC');
+BEGIN
+  IF p_name IS NULL OR length(p_name) NOT BETWEEN 1 AND 120 OR p_max_hp IS NULL OR p_max_hp NOT BETWEEN 1 AND 1000000
+     OR p_xp_reward IS NULL OR p_xp_reward NOT BETWEEN 0 AND 10000 THEN
+    RAISE EXCEPTION 'Invalid boss template' USING ERRCODE = '22023';
+  END IF;
+  -- Serialize creation so concurrent visitors share one active raid.
+  PERFORM pg_advisory_xact_lock(1199940021);
+  SELECT * INTO boss FROM public.world_bosses WHERE current_hp > 0 AND expires_at > now() ORDER BY created_at DESC LIMIT 1;
+  IF FOUND THEN RETURN to_jsonb(boss); END IF;
+  IF EXISTS (SELECT 1 FROM public.world_bosses WHERE created_at >= day_start) THEN RETURN NULL; END IF;
+  INSERT INTO public.world_bosses (name, max_hp, current_hp, xp_reward, template_id, expires_at)
+    VALUES (p_name, p_max_hp, p_max_hp, p_xp_reward, p_template_id, now() + interval '24 hours') RETURNING * INTO boss;
+  RETURN to_jsonb(boss);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.spawn_world_boss(text, integer, text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.spawn_world_boss(text, integer, text, integer) TO service_role;
+
+-- 5. Every raider with recorded damage claims once after the kill. XP goes
+--    through apply_hunter_xp so the receipt matches every other reward path.
+CREATE OR REPLACE FUNCTION public.claim_boss_reward(p_user_id uuid, p_boss_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  boss public.world_bosses%ROWTYPE;
+  participation public.boss_participation%ROWTYPE;
+  hunter public.users%ROWTYPE;
+  chapters integer; reward integer; xp_result jsonb;
+BEGIN
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO boss FROM public.world_bosses WHERE id = p_boss_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Boss not found' USING ERRCODE = 'P0002'; END IF;
+  IF boss.current_hp > 0 THEN RAISE EXCEPTION 'Boss has not been defeated' USING ERRCODE = '22023'; END IF;
+  SELECT * INTO participation FROM public.boss_participation WHERE boss_id = p_boss_id AND user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND OR participation.damage_dealt <= 0 THEN RAISE EXCEPTION 'No recorded contribution to this raid' USING ERRCODE = '22023'; END IF;
+  IF participation.claimed_at IS NOT NULL THEN
+    RETURN public.apply_hunter_xp(p_user_id, 0) || jsonb_build_object('success', true, 'alreadyClaimed', true,
+      'xpEarned', 0, 'damageDealt', participation.damage_dealt, 'extraction_tokens', COALESCE(hunter.extraction_tokens, 0),
+      'chapters_unlocked', COALESCE(hunter.chapters_unlocked, 1), 'chapter_newly_unlocked', false);
+  END IF;
+  reward := GREATEST(0, LEAST(boss.xp_reward, 10000));
+  xp_result := public.apply_hunter_xp(p_user_id, reward);
+  chapters := LEAST(COALESCE(hunter.chapters_unlocked, 1) + 1, 4);
+  UPDATE public.users SET extraction_tokens = COALESCE(extraction_tokens, 0) + 1, chapters_unlocked = chapters WHERE id = p_user_id;
+  UPDATE public.boss_participation SET claimed_at = now() WHERE boss_id = p_boss_id AND user_id = p_user_id;
+  RETURN xp_result || jsonb_build_object('success', true, 'alreadyClaimed', false, 'xpEarned', reward,
+    'damageDealt', participation.damage_dealt, 'extraction_tokens', COALESCE(hunter.extraction_tokens, 0) + 1,
+    'chapters_unlocked', chapters, 'chapter_newly_unlocked', chapters > COALESCE(hunter.chapters_unlocked, 1));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.claim_boss_reward(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_boss_reward(uuid, uuid) TO service_role;
+
+
+-- Source: migrations/20261202000005_atomic_shadow_extraction.sql
+-- Shadow extraction runs in one transaction with the hunter row locked:
+-- a token is spent only when one exists, the target is drawn from shadows the
+-- hunter does not own yet, and each client request ID resolves exactly once.
+-- Weights and success rates mirror src/lib/game/shadowSystem.ts.
+
+CREATE TABLE IF NOT EXISTS public.shadow_extraction_claims (
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  request_id uuid NOT NULL,
+  result jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, request_id)
+);
+ALTER TABLE public.shadow_extraction_claims ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Hunters can read own extraction claims" ON public.shadow_extraction_claims;
+CREATE POLICY "Hunters can read own extraction claims" ON public.shadow_extraction_claims FOR SELECT TO authenticated USING (user_id = auth.uid());
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.shadow_extraction_claims FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.user_shadows FROM anon, authenticated;
+
+-- Relative draw weight of each shadow rank for each hunter rank.
+CREATE TABLE IF NOT EXISTS public.shadow_extraction_weights (
+  hunter_rank text NOT NULL, shadow_rank text NOT NULL,
+  weight integer NOT NULL CHECK (weight > 0 AND weight <= 100),
+  PRIMARY KEY (hunter_rank, shadow_rank)
+);
+INSERT INTO public.shadow_extraction_weights (hunter_rank, shadow_rank, weight) VALUES
+  ('E','E',40),('E','D',30),('E','C',15),('E','B',10),('E','A',3),('E','S',2),
+  ('D','E',30),('D','D',25),('D','C',20),('D','B',15),('D','A',7),('D','S',3),
+  ('C','E',20),('C','D',15),('C','C',25),('C','B',20),('C','A',13),('C','S',7),
+  ('B','E',10),('B','D',10),('B','C',23),('B','B',22),('B','A',22),('B','S',13),
+  ('A','E',5),('A','D',5),('A','C',15),('A','B',20),('A','A',33),('A','S',22),
+  ('S','E',10),('S','D',10),('S','C',17),('S','B',16),('S','A',24),('S','S',23)
+ON CONFLICT (hunter_rank, shadow_rank) DO UPDATE SET weight = EXCLUDED.weight;
+ALTER TABLE public.shadow_extraction_weights ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Anyone can read extraction weights" ON public.shadow_extraction_weights;
+CREATE POLICY "Anyone can read extraction weights" ON public.shadow_extraction_weights FOR SELECT USING (true);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.shadow_extraction_weights FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.extract_shadow(p_user_id uuid, p_request_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  hunter public.users%ROWTYPE; previous jsonb; target public.shadows%ROWTYPE;
+  total_weight integer; roll integer; pool_rank text; succeeded boolean; tokens integer; result jsonb;
+BEGIN
+  IF p_request_id IS NULL THEN RAISE EXCEPTION 'Invalid extraction request' USING ERRCODE = '22023'; END IF;
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT c.result INTO previous FROM public.shadow_extraction_claims c WHERE c.user_id = p_user_id AND c.request_id = p_request_id;
+  IF FOUND THEN RETURN previous || jsonb_build_object('alreadyProcessed', true); END IF;
+  tokens := COALESCE(hunter.extraction_tokens, 0);
+  pool_rank := CASE WHEN hunter.hunter_rank::text IN ('E','D','C','B','A','S') THEN hunter.hunter_rank::text ELSE 'S' END;
+
+  SELECT COALESCE(sum(w.weight), 0) INTO total_weight FROM public.shadows s
+    JOIN public.shadow_extraction_weights w ON w.hunter_rank = pool_rank AND w.shadow_rank = s.rank::text
+    WHERE COALESCE(s.is_active, true)
+      AND NOT EXISTS (SELECT 1 FROM public.user_shadows us WHERE us.user_id = p_user_id AND us.shadow_id = s.id);
+
+  IF total_weight = 0 THEN
+    -- Nothing left to extract: the attempt is refused and the token is kept.
+    result := jsonb_build_object('success', false, 'complete', true, 'shadow', NULL, 'extraction_tokens', tokens);
+  ELSIF tokens < 1 THEN
+    RAISE EXCEPTION 'No extraction tokens' USING ERRCODE = '22023';
+  ELSE
+    roll := floor(random() * total_weight)::integer;
+    SELECT s.* INTO target FROM (
+      SELECT s2.id, sum(w.weight) OVER (ORDER BY s2.id) AS upper_bound FROM public.shadows s2
+        JOIN public.shadow_extraction_weights w ON w.hunter_rank = pool_rank AND w.shadow_rank = s2.rank::text
+        WHERE COALESCE(s2.is_active, true)
+          AND NOT EXISTS (SELECT 1 FROM public.user_shadows us WHERE us.user_id = p_user_id AND us.shadow_id = s2.id)
+    ) ranked JOIN public.shadows s ON s.id = ranked.id
+    WHERE ranked.upper_bound > roll ORDER BY ranked.upper_bound LIMIT 1;
+    succeeded := random() < CASE target.rank::text WHEN 'E' THEN 0.9 WHEN 'D' THEN 0.8 WHEN 'C' THEN 0.7
+      WHEN 'B' THEN 0.5 WHEN 'A' THEN 0.3 WHEN 'S' THEN 0.15 ELSE 0.5 END;
+    tokens := tokens - 1;
+    UPDATE public.users SET extraction_tokens = tokens WHERE id = p_user_id;
+    IF succeeded THEN
+      INSERT INTO public.user_shadows (user_id, shadow_id, level, extracted_from) VALUES (p_user_id, target.id, 1, 'ARISE');
+    END IF;
+    result := jsonb_build_object('success', succeeded, 'complete', false, 'extraction_tokens', tokens,
+      'shadow', CASE WHEN succeeded THEN jsonb_build_object('id', target.id, 'name', target.name, 'rank', target.rank, 'image', target.emoji) END);
+  END IF;
+  INSERT INTO public.shadow_extraction_claims (user_id, request_id, result) VALUES (p_user_id, p_request_id, result);
+  RETURN result || jsonb_build_object('alreadyProcessed', false);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.extract_shadow(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.extract_shadow(uuid, uuid) TO service_role;
+
+
+-- Source: migrations/20261202000006_atomic_arena_battles.sql
+-- An arena battle is saved, rated and rewarded in one transaction. The route
+-- rolls the outcome server-side; this function enforces the rank-D gate on the
+-- locked hunter row, replays a request ID to its saved result, limits battles
+-- per UTC day, computes ELO from the locked rating and commits XP through
+-- apply_hunter_xp. XP per opponent rank mirrors src/lib/game/battleEngine.ts.
+
+ALTER TABLE public.arena_battles ADD COLUMN IF NOT EXISTS request_id uuid;
+ALTER TABLE public.arena_battles ADD COLUMN IF NOT EXISTS rating_after integer;
+CREATE UNIQUE INDEX IF NOT EXISTS arena_battles_user_request_key ON public.arena_battles (user_id, request_id);
+CREATE INDEX IF NOT EXISTS arena_battles_user_created_idx ON public.arena_battles (user_id, created_at);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.arena_battles FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.record_arena_battle(
+  p_user_id uuid, p_request_id uuid, p_exercise text, p_reps integer,
+  p_opponent_name text, p_opponent_rank text, p_opponent_rating integer, p_outcome text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  daily_battle_limit constant integer := 10;
+  elo_k constant integer := 32;
+  day_start timestamp := (now() AT TIME ZONE 'UTC')::date;
+  hunter public.users%ROWTYPE; stats public.user_stats%ROWTYPE; saved public.arena_battles%ROWTYPE;
+  my_rating integer; expected numeric; actual numeric; rating_change integer; new_rating integer;
+  xp integer; xp_result jsonb;
+BEGIN
+  IF p_request_id IS NULL OR p_exercise IS NULL OR p_exercise NOT IN ('PUSH-UPS', 'SQUATS', 'SIT-UPS', 'PLANKS')
+     OR p_reps IS NULL OR p_reps < 0 OR p_reps > 1000
+     OR p_opponent_rank IS NULL OR p_opponent_rank NOT IN ('D', 'C', 'B', 'A', 'S')
+     OR p_opponent_rating IS NULL OR p_opponent_rating NOT BETWEEN 0 AND 5000
+     OR p_outcome IS NULL OR p_outcome NOT IN ('WIN', 'LOSS', 'DRAW')
+     OR p_opponent_name IS NULL OR length(p_opponent_name) NOT BETWEEN 1 AND 60 THEN
+    RAISE EXCEPTION 'Invalid arena battle' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+
+  SELECT * INTO saved FROM public.arena_battles WHERE user_id = p_user_id AND request_id = p_request_id;
+  IF FOUND THEN
+    IF saved.exercise IS DISTINCT FROM p_exercise OR saved.reps_submitted IS DISTINCT FROM p_reps THEN
+      RAISE EXCEPTION 'Battle request conflicts with an earlier battle' USING ERRCODE = '22023';
+    END IF;
+    RETURN public.apply_hunter_xp(p_user_id, 0) || jsonb_build_object('alreadyRecorded', true,
+      'outcome', saved.outcome, 'xpChange', saved.xp_change, 'ratingChange', saved.rating_change,
+      'newRating', saved.rating_after, 'opponentName', saved.opponent_name, 'opponentRank', saved.opponent_rank);
+  END IF;
+
+  IF hunter.hunter_rank::text = 'E' THEN
+    RAISE EXCEPTION 'Arena requires Rank D' USING ERRCODE = '42501';
+  END IF;
+  IF (SELECT count(*) FROM public.arena_battles WHERE user_id = p_user_id AND created_at >= day_start) >= daily_battle_limit THEN
+    RAISE EXCEPTION 'Daily arena limit reached' USING ERRCODE = '54000';
+  END IF;
+
+  SELECT * INTO stats FROM public.user_stats WHERE user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User stats not found' USING ERRCODE = 'P0002'; END IF;
+  my_rating := COALESCE(stats.pvp_rating, 1000);
+  expected := 1 / (1 + power(10::numeric, (p_opponent_rating - my_rating) / 400.0));
+  actual := CASE p_outcome WHEN 'WIN' THEN 1 WHEN 'LOSS' THEN 0 ELSE 0.5 END;
+  rating_change := round(elo_k * (actual - expected))::integer;
+  new_rating := GREATEST(0, my_rating + rating_change);
+  xp := CASE p_outcome WHEN 'LOSS' THEN 0
+    WHEN 'WIN' THEN CASE p_opponent_rank WHEN 'D' THEN 150 WHEN 'C' THEN 250 WHEN 'B' THEN 400 WHEN 'A' THEN 600 ELSE 1000 END
+    ELSE CASE p_opponent_rank WHEN 'D' THEN 38 WHEN 'C' THEN 63 WHEN 'B' THEN 100 WHEN 'A' THEN 150 ELSE 250 END END;
+
+  UPDATE public.user_stats SET pvp_rating = new_rating,
+    pvp_wins = COALESCE(pvp_wins, 0) + CASE WHEN p_outcome = 'WIN' THEN 1 ELSE 0 END,
+    pvp_losses = COALESCE(pvp_losses, 0) + CASE WHEN p_outcome = 'LOSS' THEN 1 ELSE 0 END
+    WHERE user_id = p_user_id;
+  xp_result := public.apply_hunter_xp(p_user_id, xp);
+  INSERT INTO public.arena_battles (user_id, request_id, opponent_name, opponent_rank, exercise, outcome,
+    xp_change, rating_change, reps_submitted, rating_after)
+  VALUES (p_user_id, p_request_id, p_opponent_name, p_opponent_rank, p_exercise, p_outcome,
+    xp, rating_change, p_reps, new_rating);
+  RETURN xp_result || jsonb_build_object('alreadyRecorded', false,
+    'outcome', p_outcome, 'xpChange', xp, 'ratingChange', rating_change, 'newRating', new_rating,
+    'opponentName', p_opponent_name, 'opponentRank', p_opponent_rank,
+    'pvpWins', COALESCE(stats.pvp_wins, 0) + CASE WHEN p_outcome = 'WIN' THEN 1 ELSE 0 END,
+    'pvpLosses', COALESCE(stats.pvp_losses, 0) + CASE WHEN p_outcome = 'LOSS' THEN 1 ELSE 0 END);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.record_arena_battle(uuid, uuid, text, integer, text, text, integer, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_arena_battle(uuid, uuid, text, integer, text, text, integer, text) TO service_role;
+
+
+-- Source: migrations/20261202000007_exercise_visual_unlock.sql
+-- Exercise guides and visuals accept only allowlisted workout exercises.
+-- Mana for a visual unlock is checked and spent with the hunter row locked,
+-- so two concurrent unlocks cannot both spend the last point.
+
+-- 1. Drop shared guide cache rows written for IDs outside the allowlist.
+DELETE FROM public.exercise_guides g WHERE NOT EXISTS (SELECT 1 FROM public.workout_exercises e WHERE e.id = g.exercise_id);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.exercise_guides, public.user_exercise_images FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.unlock_exercise_visual(p_user_id uuid, p_exercise_id text, p_image_url text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  mana_cost constant integer := 1;
+  hunter public.users%ROWTYPE; stats public.user_stats%ROWTYPE; existing text; available integer;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.workout_exercises WHERE id = p_exercise_id) THEN
+    RAISE EXCEPTION 'Unknown exercise' USING ERRCODE = '22023';
+  END IF;
+  IF p_image_url IS NULL OR p_image_url !~ '^https://' OR length(p_image_url) > 2048 THEN
+    RAISE EXCEPTION 'Invalid image URL' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO hunter FROM public.users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002'; END IF;
+  SELECT * INTO stats FROM public.user_stats WHERE user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User stats not found' USING ERRCODE = 'P0002'; END IF;
+  available := stats.intelligence * hunter.level - COALESCE(stats.mana_spent, 0);
+
+  SELECT image_url INTO existing FROM public.user_exercise_images WHERE user_id = p_user_id AND exercise_id = p_exercise_id;
+  IF FOUND THEN
+    RETURN jsonb_build_object('success', true, 'alreadyUnlocked', true, 'imageUrl', existing, 'manaRemaining', GREATEST(0, available));
+  END IF;
+  IF available < mana_cost THEN
+    RETURN jsonb_build_object('success', false, 'reason', 'INSUFFICIENT_MANA', 'available', GREATEST(0, available));
+  END IF;
+  UPDATE public.user_stats SET mana_spent = COALESCE(mana_spent, 0) + mana_cost WHERE user_id = p_user_id;
+  INSERT INTO public.user_exercise_images (user_id, exercise_id, image_url) VALUES (p_user_id, p_exercise_id, p_image_url);
+  RETURN jsonb_build_object('success', true, 'alreadyUnlocked', false, 'imageUrl', p_image_url, 'manaRemaining', available - mana_cost);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.unlock_exercise_visual(uuid, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.unlock_exercise_visual(uuid, text, text) TO service_role;
+
+
+-- Source: migrations/20261202000008_neutralize_legacy_writes.sql
+-- Rows written while browser clients could still edit the database survive the
+-- lockdown. This neutralizes the ones the server would otherwise trust.
+-- On an existing project run supabase/audit/pre_deploy_audit.sql first: this
+-- migration overwrites tampered canonical rows and deletes quest rows.
+-- Apply once, inside the same maintenance window as 20261202000000..000007.
+
+-- 1. Daily quests. Quest JSON was client-writable, so future-dated rows and any
+--    uncleared row for today are removed (the server regenerates today's).
+--    Every surviving row is marked as already rewarded: neither a past row nor
+--    a planted "all cleared" flag can ever be settled again.
+DELETE FROM public.daily_quests
+WHERE quest_date > (now() AT TIME ZONE 'UTC')::date
+   OR (quest_date = (now() AT TIME ZONE 'UTC')::date AND NOT COALESCE(all_completed, false));
+UPDATE public.daily_quests SET bonus_xp_claimed = true WHERE NOT COALESCE(bonus_xp_claimed, false);
+
+-- 2. Starter catalog: re-assert the canonical rows by fixed UUID. The item and
+--    shadow tables were client-writable, so a matching name proves nothing.
+--    Unknown rows are never deleted here; the audit lists them for review.
+INSERT INTO public.items (id, name, item_type, rarity, description, effects, image_url, emoji, is_tradeable, is_active)
+VALUES
+  ('b1a2c3d4-0001-4000-8000-000000000001', 'Hunter''s Badge',     'EQUIPMENT',       'COMMON',   'Proof of awakening. +5 STR',  '{"strength": 5}',                NULL, '🏅', false, true),
+  ('b1a2c3d4-0002-4000-8000-000000000002', 'Mana Stone (Small)', 'CONSUMABLE',      'COMMON',   'Restores 20 MP on use',       '{"mp": 20}',                     NULL, '💎', false, true),
+  ('b1a2c3d4-0003-4000-8000-000000000003', 'Health Potion',      'CONSUMABLE',      'COMMON',   'Restores 50 HP on use',       '{"hp": 50}',                     NULL, '🧪', false, true),
+  ('b1a2c3d4-0004-4000-8000-000000000004', 'Iron Dagger',        'EQUIPMENT',       'UNCOMMON', 'Starting weapon. +10 STR',    '{"strength": 10, "agility": 5}', NULL, '🗡️', false, true),
+  ('b1a2c3d4-0005-4000-8000-000000000005', 'Shadow Essence',     'SHADOW_FRAGMENT', 'RARE',     'Crystallized shadow energy.', '{"shadow_extract": 1}',          NULL, '🌑', false, true)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, item_type = EXCLUDED.item_type, rarity = EXCLUDED.rarity,
+  description = EXCLUDED.description, effects = EXCLUDED.effects, image_url = EXCLUDED.image_url,
+  emoji = EXCLUDED.emoji, is_tradeable = EXCLUDED.is_tradeable, is_active = EXCLUDED.is_active;
+
+-- 3. Move holdings of same-named catalog rows (old browser seeds or planted
+--    lookalikes) onto the canonical UUID. One holding per starter item survives:
+--    the canonical one if present, otherwise the oldest. It keeps its own
+--    quantity and stays equipped if any of the merged rows was.
+WITH ranked AS (
+  SELECT ui.id, canonical.id AS canonical_id,
+    row_number() OVER (PARTITION BY ui.user_id, canonical.id ORDER BY (ui.item_id = canonical.id) DESC, ui.acquired_at, ui.id) AS position,
+    bool_or(COALESCE(ui.equipped, false)) OVER (PARTITION BY ui.user_id, canonical.id) AS any_equipped
+  FROM public.user_inventory ui
+  JOIN public.items held ON held.id = ui.item_id
+  JOIN public.items canonical ON canonical.name = held.name AND canonical.id IN (
+    'b1a2c3d4-0001-4000-8000-000000000001', 'b1a2c3d4-0002-4000-8000-000000000002', 'b1a2c3d4-0003-4000-8000-000000000003',
+    'b1a2c3d4-0004-4000-8000-000000000004', 'b1a2c3d4-0005-4000-8000-000000000005')
+)
+UPDATE public.user_inventory ui SET item_id = ranked.canonical_id, equipped = ranked.any_equipped
+FROM ranked WHERE ui.id = ranked.id AND ranked.position = 1;
+DELETE FROM public.user_inventory ui
+USING public.items held, public.items canonical
+WHERE held.id = ui.item_id AND canonical.name = held.name AND held.id <> canonical.id
+  AND canonical.id IN (
+    'b1a2c3d4-0001-4000-8000-000000000001', 'b1a2c3d4-0002-4000-8000-000000000002', 'b1a2c3d4-0003-4000-8000-000000000003',
+    'b1a2c3d4-0004-4000-8000-000000000004', 'b1a2c3d4-0005-4000-8000-000000000005')
+  AND EXISTS (SELECT 1 FROM public.user_inventory kept WHERE kept.user_id = ui.user_id AND kept.item_id = canonical.id);
+
+-- 4. Starter grants are by fixed UUID from now on.
+CREATE OR REPLACE FUNCTION public.grant_starter_items(p_user_id uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE granted integer;
+BEGIN
+  INSERT INTO public.user_inventory (user_id, item_id, equipped, quantity)
+  SELECT p_user_id, item.id, starter.equipped, starter.quantity
+  FROM (VALUES
+    ('b1a2c3d4-0001-4000-8000-000000000001'::uuid, true, 1),
+    ('b1a2c3d4-0002-4000-8000-000000000002'::uuid, false, 3),
+    ('b1a2c3d4-0003-4000-8000-000000000003'::uuid, false, 3),
+    ('b1a2c3d4-0004-4000-8000-000000000004'::uuid, false, 1),
+    ('b1a2c3d4-0005-4000-8000-000000000005'::uuid, false, 3)
+  ) AS starter(item_id, equipped, quantity)
+  JOIN public.items item ON item.id = starter.item_id
+  ON CONFLICT (user_id, item_id) DO NOTHING;
+  GET DIAGNOSTICS granted = ROW_COUNT;
+  RETURN granted;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.grant_starter_items(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.grant_starter_items(uuid) TO service_role;
+SELECT public.grant_starter_items(id) FROM public.users;
+
+-- 5. Restore the canonical shadows (values of 20260318000000_extraction_tokens).
+INSERT INTO public.shadows (id, name, description, rank, shadow_type, base_power, ability, rarity, image_url, animation_url, emoji, is_active)
+VALUES
+  ('a1b2c3d4-0001-0000-0000-000000000001', 'Igris',          NULL, 'S', 'COMMANDER', 1500, '{"name": "Commander Presence"}', 'LEGENDARY', NULL, NULL, '⚔️', true),
+  ('a1b2c3d4-0002-0000-0000-000000000002', 'Beru',           NULL, 'S', 'COMMANDER', 1500, '{"name": "Ant Swarm"}',          'LEGENDARY', NULL, NULL, '🐜', true),
+  ('a1b2c3d4-0003-0000-0000-000000000003', 'Tank',           NULL, 'S', 'COMMANDER', 1500, '{"name": "Iron Body"}',          'LEGENDARY', NULL, NULL, '🛡️', true),
+  ('a1b2c3d4-0004-0000-0000-000000000004', 'Tusk',           NULL, 'A', 'ELITE',      800, '{"name": "Orc Berserker"}',      'EPIC',      NULL, NULL, '🦷', true),
+  ('a1b2c3d4-0005-0000-0000-000000000005', 'Iron',           NULL, 'B', 'KNIGHT',     400, '{"name": "High Defense"}',       'RARE',      NULL, NULL, '⚙️', true),
+  ('a1b2c3d4-0006-0000-0000-000000000006', 'Greed',          NULL, 'B', 'KNIGHT',     400, '{"name": "Arcane Drain"}',       'RARE',      NULL, NULL, '💀', true),
+  ('a1b2c3d4-0007-0000-0000-000000000007', 'Kaisel',         NULL, 'A', 'ELITE',      800, '{"name": "Dragon Charge"}',      'EPIC',      NULL, NULL, '🐉', true),
+  ('a1b2c3d4-0008-0000-0000-000000000008', 'Bellion',        NULL, 'S', 'MONARCH',   1500, '{"name": "Grand Marshal"}',      'LEGENDARY', NULL, NULL, '👁️', true),
+  ('a1b2c3d4-0009-0000-0000-000000000009', 'High Orc',       NULL, 'C', 'SOLDIER',    200, '{"name": "Warchief Strike"}',    'UNCOMMON',  NULL, NULL, '🪓', true),
+  ('a1b2c3d4-0010-0000-0000-000000000010', 'Fangs',          NULL, 'D', 'SOLDIER',    100, '{"name": "Wolf Instinct"}',      'COMMON',    NULL, NULL, '🐺', true),
+  ('a1b2c3d4-0011-0000-0000-000000000011', 'Hobgoblin',      NULL, 'D', 'SOLDIER',    100, '{"name": "Mob Surge"}',          'COMMON',    NULL, NULL, '👺', true),
+  ('a1b2c3d4-0012-0000-0000-000000000012', 'Knight Captain', NULL, 'B', 'KNIGHT',     400, '{"name": "Vanguard Rush"}',      'RARE',      NULL, NULL, '🗡️', true),
+  ('a1b2c3d4-0013-0000-0000-000000000013', 'Shadow Mage',    NULL, 'B', 'KNIGHT',     400, '{"name": "Arcane Barrage"}',     'RARE',      NULL, NULL, '🔮', true),
+  ('a1b2c3d4-0014-0000-0000-000000000014', 'Cerberus',       NULL, 'A', 'ELITE',      800, '{"name": "Triad Guard"}',        'EPIC',      NULL, NULL, '🐾', true),
+  ('a1b2c3d4-0015-0000-0000-000000000015', 'Architect',      NULL, 'S', 'MONARCH',   1500, '{"name": "System Override"}',    'LEGENDARY', NULL, NULL, '🏛️', true),
+  ('a1b2c3d4-0016-0000-0000-000000000016', 'Shadow Soldier', NULL, 'E', 'SOLDIER',     50, '{"name": "Basic Combat"}',       'COMMON',    NULL, NULL, '👤', true),
+  ('a1b2c3d4-0017-0000-0000-000000000017', 'Shadow Knight',  NULL, 'C', 'SOLDIER',    200, '{"name": "Knight Guard"}',       'UNCOMMON',  NULL, NULL, '🛡️', true)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, rank = EXCLUDED.rank,
+  shadow_type = EXCLUDED.shadow_type, base_power = EXCLUDED.base_power, ability = EXCLUDED.ability,
+  rarity = EXCLUDED.rarity, image_url = EXCLUDED.image_url, animation_url = EXCLUDED.animation_url,
+  emoji = EXCLUDED.emoji, is_active = EXCLUDED.is_active;
+
+-- 6. Guild social tables keep client writes, narrowed. A message must carry its
+--    author's own ID, and a leader may edit only presentation fields.
+DROP POLICY IF EXISTS "Members can post to guild chat" ON public.guild_chat_messages;
+CREATE POLICY "Members can post to guild chat" ON public.guild_chat_messages
+  FOR INSERT TO authenticated WITH CHECK (
+    user_id = auth.uid() AND EXISTS (
+      SELECT 1 FROM public.guild_members m WHERE m.guild_id = guild_chat_messages.guild_id AND m.user_id = auth.uid())
+  );
+REVOKE UPDATE ON public.guilds FROM anon, authenticated;
+GRANT UPDATE (description, emblem_url, is_recruiting) ON public.guilds TO authenticated;
+REVOKE TRUNCATE ON public.guilds, public.guild_members, public.guild_chat_messages FROM anon, authenticated;
+
+-- 7. record_arena_battle counts battles from the start of the UTC day, so the
+--    timestamp it relies on must be UTC whatever the session time zone is.
+ALTER TABLE public.arena_battles ALTER COLUMN created_at SET DEFAULT (now() AT TIME ZONE 'UTC');
+
+
 -- Source: seed-shadows.sql
 -- Shadow catalog seed for ARISE. Run once: supabase db push or paste into Supabase SQL editor.
 -- UUIDs are stable constants. Re-running is safe: ON CONFLICT (id) DO NOTHING.
