@@ -1,56 +1,56 @@
-import { supabase } from "@/lib/supabase";
 import { getAuthHeaders } from "@/lib/api-client";
+import type { WorkoutUnit } from "@/lib/game/workoutCatalog";
+import type { DailyQuestItem } from "@/lib/services/questService";
 
-export interface LevelUpResult {
+export interface WorkoutSessionInput {
+  exerciseId: string;
+  unit: WorkoutUnit;
+  /** Accepted reps, or seconds for a timed hold. */
+  units: number;
+  /** Created once at workout start and reused on every retry of this session. */
+  requestId: string;
+  activeSeconds: number;
+}
+
+export interface WorkoutSessionResult {
+  xpAwarded: number;
+  unitsAccepted: number;
+  capped: boolean;
+  alreadyAwarded: boolean;
+  questXp: number;
+  quests: DailyQuestItem[];
+  allCompleted: boolean;
+  chaptersUnlocked: number | null;
+  chapterNewlyUnlocked: boolean;
   levelsGained: number;
   newLevel: number;
   prevLevel: number;
   newRank: string;
   prevRank: string;
-  rankPromoted: boolean;
   statPointsAwarded: number;
   newXp: number;
 }
 
-/** Save a self-reported workout reward once through the authenticated transaction. */
-export async function awardXp(userId: string, xpAmount: number, requestId = crypto.randomUUID()): Promise<LevelUpResult | null> {
-  if (!userId || userId === "local-user" || !Number.isSafeInteger(xpAmount) || xpAmount <= 0 || xpAmount > 100_000) return null;
+/** Save one workout session; the server computes the XP. Returns null if nothing was saved. */
+export async function saveWorkoutSession(userId: string, input: WorkoutSessionInput): Promise<WorkoutSessionResult | null> {
+  if (!userId || userId === "local-user") return null;
+  const work = input.unit === "SECONDS" ? { durationSeconds: input.units } : { acceptedReps: input.units };
   try {
     const response = await fetch("/api/xp/award", {
       method: "POST", headers: await getAuthHeaders(),
-      body: JSON.stringify({ amount: xpAmount, requestId }),
+      body: JSON.stringify({ exerciseId: input.exerciseId, ...work, requestId: input.requestId, activeSeconds: input.activeSeconds }),
     });
     if (!response.ok) return null;
-    const result = await response.json();
-    return { levelsGained: result.levelsGained, newLevel: result.newLevel,
-      prevLevel: result.prevLevel, newRank: result.newRank, prevRank: result.prevRank,
-      rankPromoted: false, statPointsAwarded: result.statPointsAwarded, newXp: result.newXp };
+    const r = await response.json();
+    return {
+      xpAwarded: Number(r.xpAwarded) || 0, unitsAccepted: Number(r.unitsAccepted) || 0,
+      capped: r.capped === true, alreadyAwarded: r.alreadyAwarded === true,
+      questXp: Number(r.questXp) || 0, quests: Array.isArray(r.quests) ? r.quests : [],
+      allCompleted: r.allCompleted === true,
+      chaptersUnlocked: Number.isFinite(r.chapters_unlocked) ? r.chapters_unlocked : null,
+      chapterNewlyUnlocked: r.chapter_newly_unlocked === true,
+      levelsGained: r.levelsGained, newLevel: r.newLevel, prevLevel: r.prevLevel,
+      newRank: r.newRank, prevRank: r.prevRank, statPointsAwarded: r.statPointsAwarded, newXp: r.newXp,
+    };
   } catch { return null; }
-}
-
-/** Log a completed workout to the DB */
-export async function logWorkout(params: {
-  userId: string;
-  exerciseName: string;
-  sets: number;
-  reps: number;
-  durationSeconds: number;
-  xpEarned: number;
-  arVerified: boolean;
-}) {
-  if (!params.userId || params.userId === "local-user") return false;
-  const { error } = await supabase.from("workout_logs").insert({
-    user_id: params.userId,
-    exercise_name: params.exerciseName,
-    sets: params.sets,
-    reps: params.reps,
-    duration_seconds: params.durationSeconds,
-    xp_earned: params.xpEarned,
-    ar_verified: params.arVerified,
-    started_at: new Date(Date.now() - params.durationSeconds * 1000).toISOString(),
-    completed_at: new Date().toISOString(),
-    status: "COMPLETED",
-  });
-  if (error) console.error("[xpService] logWorkout error:", error);
-  return !error;
 }
