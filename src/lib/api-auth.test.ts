@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({ supabaseServer: { auth: { getUser } } }));
-import { getUserId } from "./api-auth";
+import { getUserId, getVerifiedUser } from "./api-auth";
 const request = (authorization?: string) => new NextRequest("http://localhost/api/user", { headers: authorization ? { authorization } : {} });
 beforeEach(() => { getUser.mockReset(); });
 describe("verified API identity", () => {
@@ -20,6 +20,13 @@ describe("verified API identity", () => {
     getUser.mockResolvedValue({ data: { user: { id: "verified-hunter" } }, error: null });
     expect(await getUserId(request("Bearer signed-access-token"))).toBe("verified-hunter");
     expect(getUser).toHaveBeenCalledWith("signed-access-token");
+  });
+  it("exposes the email recorded on the verified token's account", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "verified-hunter", email: "token@arise.invalid" } }, error: null });
+    expect(await getVerifiedUser(request("Bearer signed-access-token"))).toEqual({ id: "verified-hunter", email: "token@arise.invalid" });
+    getUser.mockResolvedValue({ data: { user: { id: "verified-hunter" } }, error: null });
+    expect(await getVerifiedUser(request("Bearer signed-access-token"))).toEqual({ id: "verified-hunter", email: null });
+    expect(await getVerifiedUser(request())).toBeNull();
   });
   it("fails closed when authentication is unavailable", async () => {
     getUser.mockRejectedValue(new Error("Network error"));
