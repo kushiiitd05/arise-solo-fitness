@@ -5,30 +5,41 @@ vi.mock("@/lib/api-auth", () => ({ getUserId }));
 vi.mock("@/lib/supabase-server", () => ({ supabaseServer: { rpc } }));
 import { POST as update } from "@/app/api/quests/update/route";
 import { POST as complete } from "@/app/api/quests/complete/route";
+import { POST as penalty } from "@/app/api/quests/penalty/route";
 const request = (body: unknown) => new NextRequest("http://localhost/api/quests/update", { method: "POST", body: JSON.stringify(body) });
 beforeEach(() => { vi.clearAllMocks(); getUserId.mockResolvedValue("verified-hunter"); rpc.mockResolvedValue({ data: { success: true, xpEarned: 0 }, error: null }); });
-describe("quest progress transaction boundary", () => {
-  it("rejects unauthenticated requests before reading or mutating progress", async () => {
+describe("retired quest write endpoints", () => {
+  it("no longer accepts client-claimed progress; reps arrive only through saved workouts", async () => {
+    const response = await update();
+    expect(response.status).toBe(410);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("no longer settles quests on request; saved workouts settle the day", async () => {
+    const response = await complete();
+    expect(response.status).toBe(410);
+    expect(await response.json()).toEqual({ error: expect.stringContaining("/api/xp/award") });
+    expect(getUserId).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("missed-day penalty boundary", () => {
+  it("requires a verified hunter", async () => {
     getUserId.mockResolvedValue(null);
-    expect((await update(request({ questId: "dq1", newCurrent: 10 }))).status).toBe(401);
+    expect((await penalty(request({}))).status).toBe(401);
     expect(rpc).not.toHaveBeenCalled();
   });
-  it.each([-1, "50", null, 1e8])("rejects invalid progress %s", async newCurrent => {
-    expect((await update(request({ questId: "dq1", newCurrent }))).status).toBe(400);
-    expect(rpc).not.toHaveBeenCalled();
+  it("is decided by the server transaction for the verified hunter only", async () => {
+    rpc.mockResolvedValue({ data: { penalty: true, missedDate: "2026-12-01", currentStreak: 0 }, error: null });
+    const response = await penalty(request({ userId: "victim", penalty: false }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ penalty: true, missedDate: "2026-12-01", currentStreak: 0 });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("check_daily_penalty", { p_user_id: "verified-hunter" });
   });
-  it("uses verified identity rather than supplied userId, reward or target", async () => {
-    await update(request({ userId: "someone-else", questId: "dq1", newCurrent: 10, xp: 999999, target: 1 }));
-    expect(rpc).toHaveBeenCalledWith("record_quest_progress", { p_user_id: "verified-hunter", p_quest_id: "dq1", p_current: 10, p_complete: false });
-  });
-  it("completion confirms persisted progress without fabricating reps", async () => {
-    rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Quest target has not been reached" } });
-    expect((await complete(request({ questId: "dq1", newCurrent: 999 }))).status).toBe(400);
-    expect(rpc).toHaveBeenCalledWith("record_quest_progress", expect.objectContaining({ p_current: null, p_complete: true }));
-  });
-  it("returns the transaction's zero reward on a replay", async () => {
-    const response = await complete(request({ questId: "dq1" }));
-    expect(await response.json()).toEqual({ success: true, xpEarned: 0 });
-    expect(rpc).toHaveBeenCalledTimes(1);
+  it("hides database details when the check fails", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "private detail" } });
+    const response = await penalty(request({}));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Could not check daily quests" });
   });
 });
