@@ -50,3 +50,12 @@ next-env.d.ts
 __pycache__/
 *.pyc
 !.env.example
+
+# Private story ingestion state belongs outside this repository
+/story-data*/
+/story-browser-profile*/
+/story-model-cache*/
+/pipeline-runs/
+
+# Operator-private reading links; never published
+/private/
