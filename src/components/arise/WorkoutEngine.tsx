@@ -10,6 +10,7 @@ import { GameState, DailyQuest, calculateIntensityRank, gameReducer } from "@/li
 import ProgressionSequence from "./ProgressionSequence";
 import WorkoutSummary from "./WorkoutEngineSummary";
 import { createProgressionReceipt, snapshotProgression, type ProgressionReceipt } from "@/lib/game/progressionReceipt";
+import { earnedCount } from "@/lib/content/rewardProgress";
 import { getWorkoutExercise, previewWorkoutXp, WORKOUT_EXERCISES, type WorkoutUnit } from "@/lib/game/workoutCatalog";
 import { useGameDialog } from "./useGameDialog";
 import { questExerciseType, questUnitLabel } from "./missionProgress";
@@ -288,6 +289,8 @@ export default function WorkoutEngine({ state, dispatch, onClose, onChapterUnloc
       next = gameReducer(next, { type: "UPDATE_QUEST", payload: { questId: quest.id, increment: session.units } });
     }
     dispatch({ type: "SET_DATA", payload: next });
+    const chapterCount = earnedCount(next.chapters);
+    if (chapterCount > earnedCount(state.chapters) && onChapterUnlocked) pendingChapter.current = chapterCount;
     const questReward = Math.max(0, next.user.stats.totalXpEarned - state.user.stats.totalXpEarned - earned);
     setXpEarned(earned + questReward);
     presentSavedReward(next, earned, questReward);
