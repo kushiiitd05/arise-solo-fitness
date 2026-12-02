@@ -1,27 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { fetchReward, getAuthHeaders } = vi.hoisted(() => ({ fetchReward: vi.fn(), getAuthHeaders: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+const { fetchReward, getAuthHeaders, from } = vi.hoisted(() => ({ fetchReward: vi.fn(), getAuthHeaders: vi.fn(), from: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ supabase: { from } }));
 vi.mock("@/lib/api-client", () => ({ getAuthHeaders }));
-import { awardXp } from "./xpService";
+import * as xpService from "./xpService";
+const { saveWorkoutSession } = xpService;
+const requestId = "00000000-0000-4000-8000-000000000001";
+const headers = { Authorization: "Bearer signed-token", "Content-Type": "application/json" };
 beforeEach(() => {
   vi.clearAllMocks(); vi.stubGlobal("fetch", fetchReward);
-  getAuthHeaders.mockResolvedValue({ Authorization: "Bearer signed-token", "Content-Type": "application/json" });
-  fetchReward.mockResolvedValue({ ok: true, json: async () => ({ levelsGained: 1, newLevel: 10, prevLevel: 9, newRank: "E", prevRank: "E", statPointsAwarded: 3, newXp: 10 }) });
+  getAuthHeaders.mockResolvedValue(headers);
+  fetchReward.mockResolvedValue({ ok: true, json: async () => ({ xpAwarded: 105, unitsAccepted: 10, questXp: 0, quests: [], levelsGained: 0, newLevel: 1, prevLevel: 1, newRank: "E", prevRank: "E", statPointsAwarded: 0, newXp: 105 }) });
 });
-describe("workout reward client", () => {
-  it("sends a retry identity and access token, preserving rank until a trial succeeds", async () => {
-    const result = await awardXp("hunter", 300, "00000000-0000-4000-8000-000000000001");
-    expect(fetchReward).toHaveBeenCalledExactlyOnceWith("/api/xp/award", { method: "POST", headers: { Authorization: "Bearer signed-token", "Content-Type": "application/json" }, body: JSON.stringify({ amount: 300, requestId: "00000000-0000-4000-8000-000000000001" }) });
-    expect(result?.newLevel).toBe(10);
+describe("workout session client", () => {
+  it("sends accepted reps and a retry identity, never an XP amount", async () => {
+    const result = await saveWorkoutSession("hunter", { exerciseId: "pushup", unit: "REPS", units: 10, requestId, activeSeconds: 40 });
+    expect(fetchReward).toHaveBeenCalledExactlyOnceWith("/api/xp/award", { method: "POST", headers, body: JSON.stringify({ exerciseId: "pushup", acceptedReps: 10, requestId, activeSeconds: 40 }) });
+    expect(result?.xpAwarded).toBe(105);
     expect(result?.newRank).toBe("E");
-    expect(result?.rankPromoted).toBe(false);
+  });
+  it("sends a timed hold as seconds", async () => {
+    await saveWorkoutSession("hunter", { exerciseId: "plank", unit: "SECONDS", units: 45, requestId, activeSeconds: 45 });
+    expect(JSON.parse(fetchReward.mock.calls[0][1].body)).toEqual({ exerciseId: "plank", durationSeconds: 45, requestId, activeSeconds: 45 });
   });
   it("does not contact cloud services for the isolated training sandbox", async () => {
-    expect(await awardXp("local-user", 300)).toBeNull();
+    expect(await saveWorkoutSession("local-user", { exerciseId: "pushup", unit: "REPS", units: 10, requestId, activeSeconds: 0 })).toBeNull();
     expect(fetchReward).not.toHaveBeenCalled();
   });
   it("reports failure when the transaction fails instead of faking a saved reward", async () => {
     fetchReward.mockResolvedValue({ ok: false });
-    expect(await awardXp("hunter", 300)).toBeNull();
+    expect(await saveWorkoutSession("hunter", { exerciseId: "pushup", unit: "REPS", units: 10, requestId, activeSeconds: 0 })).toBeNull();
+  });
+  it("no longer exposes client-decided XP or browser-written workout history", () => {
+    expect("awardXp" in xpService).toBe(false);
+    expect("logWorkout" in xpService).toBe(false);
+    expect(from).not.toHaveBeenCalled();
   });
 });
