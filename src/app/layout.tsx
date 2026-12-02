@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Quantico, Exo_2, Share_Tech_Mono } from "next/font/google";
 import "./globals.css";
 import ManaEffect from "@/components/system/ManaEffect";
+import MotionProvider from "@/components/system/MotionProvider";
 
 const orbitron = Quantico({
   weight: "700",
@@ -36,9 +37,11 @@ export default function RootLayout({
         className={`${orbitron.variable} ${exo2.variable} ${shareTechMono.variable} font-exo antialiased bg-background text-foreground`}
       >
         <ManaEffect />
-        <main className="min-h-screen relative overflow-hidden">
-          {children}
-        </main>
+        <MotionProvider>
+          <main className="min-h-screen relative overflow-hidden">
+            {children}
+          </main>
+        </MotionProvider>
       </body>
     </html>
   );
