@@ -27,8 +27,8 @@ global.fetch = vi.fn().mockResolvedValue({
 });
 
 beforeEach(() => {
-  mockRpc.mockImplementation((name: string) => Promise.resolve({ data: name === "award_workout_xp"
-    ? { success: true, amountAwarded: 100, newXp: 100, newLevel: 1 }
+  mockRpc.mockImplementation((name: string) => Promise.resolve({ data: name === "record_workout_session"
+    ? { success: true, xpAwarded: 105, unitsAccepted: 10, newXp: 105, newLevel: 1 }
     : { success: true, newRank: "D", xpBonus: 1000, statPoints: 5 }, error: null }));
 });
 
@@ -77,7 +77,7 @@ describe("Game flow — Leg 1: GET /api/quests/daily returns quests", () => {
 });
 
 // ─── Leg 2: XP award ─────────────────────────────────────────────────────────
-describe("Game flow — Leg 2: POST /api/xp/award increments XP", () => {
+describe("Game flow — Leg 2: POST /api/xp/award saves a server-scored workout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFrom.mockImplementation((table: string) => {
@@ -87,25 +87,26 @@ describe("Game flow — Leg 2: POST /api/xp/award increments XP", () => {
     });
   });
 
-  it("awards XP to authenticated user and returns new values", async () => {
+  it("awards server-computed XP for accepted reps and returns new values", async () => {
     const { POST } = await import("@/app/api/xp/award/route");
     const req = new Request("http://localhost/api/xp/award", {
       method: "POST",
-      body: JSON.stringify({ amount: 100, requestId: "00000000-0000-4000-8000-000000000010" }),
+      body: JSON.stringify({ exerciseId: "pushup", acceptedReps: 10, requestId: "00000000-0000-4000-8000-000000000010" }),
       headers: { "Content-Type": "application/json", ...makeBearer() },
     });
     const res = await POST(req as any);
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.success).toBe(true);
-    expect(data.amountAwarded).toBe(100);
+    expect(data.xpAwarded).toBe(105);
+    expect(mockRpc).toHaveBeenCalledWith("record_workout_session", expect.objectContaining({ p_exercise_id: "pushup", p_units: 10 }));
   });
 
   it("returns 401 without Authorization header", async () => {
     const { POST } = await import("@/app/api/xp/award/route");
     const req = new Request("http://localhost/api/xp/award", {
       method: "POST",
-      body: JSON.stringify({ amount: 100 }),
+      body: JSON.stringify({ exerciseId: "pushup", acceptedReps: 10 }),
       headers: { "Content-Type": "application/json" },
     });
     const res = await POST(req as any);
