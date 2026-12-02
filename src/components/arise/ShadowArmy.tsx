@@ -1,8 +1,8 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Zap, Shield, Loader2, PlayCircle, PlusSquare, X, Ghost, Info, Sword } from "lucide-react";
-import { getUserShadows, UserShadow } from "@/lib/services/shadowService";
+import { extractShadow, getUserShadows, UserShadow } from "@/lib/services/shadowService";
 import { ShadowPortrait } from "./ShadowPortrait";
 import { SHADOWS_DB } from "@/lib/game/shadowSystem";
 import { systemAudio } from "@/lib/audio";
@@ -35,6 +35,7 @@ export default function ShadowArmy({
   const [extracting, setExtracting] = useState(false);
   const [message, setMessage] = useState("");
   const [selectedShadow, setSelectedShadow] = useState<UserShadow | null>(null);
+  const pendingRequestId = useRef<string | null>(null);
 
   useEffect(() => {
     const fetchShadows = async () => {
@@ -58,28 +59,25 @@ export default function ShadowArmy({
     setMessage("ARISE...");
 
     try {
-      // Get auth session for Bearer token
-      const { supabase } = await import("@/lib/supabase");
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        setMessage("EXTRACTION FAILED");
-        setExtracting(false);
-        setTimeout(() => setMessage(""), 4000);
+      // One request ID per attempt; a network retry reuses it so the token is spent once.
+      const requestId = pendingRequestId.current ?? crypto.randomUUID();
+      pendingRequestId.current = requestId;
+      const result = await extractShadow(requestId);
+      if (!result.ok) {
+        if (!result.retryable) pendingRequestId.current = null;
+        systemAudio?.playError();
+        setMessage(result.retryable ? "CONNECTION LOST — PRESS ARISE TO RETRY" : result.error.toUpperCase());
         return;
       }
-
-      const res = await fetch("/api/shadows/extract", {
-        method: "POST",
-        headers: { authorization: `Bearer ${session.access_token}` },
-      });
-      const data = await res.json();
+      pendingRequestId.current = null;
+      const data = result.data;
 
       if (data.complete) {
         setMessage("YOUR ARMY IS COMPLETE");
-        setExtracting(false);
-        setTimeout(() => setMessage(""), 4000);
         return;
       }
+      // A token was spent either way: refresh the token count and loadout.
+      onExtractionChange?.();
 
       if (data.success && data.shadow) {
         systemAudio?.playRankUp();
@@ -93,11 +91,8 @@ export default function ShadowArmy({
             icon: "👤",
           },
         });
-        // Refresh local shadow list
         const updated = await getUserShadows(userId);
         setPersistentShadows(updated);
-        // Trigger stat re-merge in page.tsx
-        onExtractionChange?.();
       } else {
         systemAudio?.playError();
         setMessage("EXTRACTION FAILED");
