@@ -85,6 +85,25 @@ describe("cloud reward presentation boundary", () => {
   });
 });
 
+describe("sandbox daily plan", () => {
+  it("unlocks the next chapter when the planned set clears the whole day", async () => {
+    const base = createTrainingState();
+    const state = { ...base, dailyQuests: [{ ...base.dailyQuests[0], current: 9 }] };
+    const dispatch = vi.fn(), onChapterUnlocked = vi.fn(), onClose = vi.fn();
+    render(<WorkoutEngine state={state} dispatch={dispatch} onClose={onClose} onChapterUnlocked={onChapterUnlocked} demoMode initialQuest={state.dailyQuests[0]} />);
+    const start = await screen.findByRole("button", { name: /initialize protocol/i });
+    await waitFor(() => expect(start).not.toBeDisabled());
+    fireEvent.click(start);
+    fireEvent.click(await screen.findByRole("button", { name: "＋ REP" }));
+    await screen.findByRole("heading", { name: "MISSION CLEARED" });
+    expect(screen.getByText("New training chapter unlocked.")).toBeInTheDocument();
+    expect(onChapterUnlocked).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /return to hunter status/i }));
+    expect(onChapterUnlocked).toHaveBeenCalledExactlyOnceWith(2);
+    expect(cloud.save).not.toHaveBeenCalled();
+  });
+});
+
 describe("ending a set early", () => {
   it("saves the reps already done instead of discarding them", async () => {
     cloud.save.mockResolvedValue(saved({ xpAwarded: 30, unitsAccepted: 3, levelsGained: 0, newLevel: 1, statPointsAwarded: 0, newXp: 1020 }));
