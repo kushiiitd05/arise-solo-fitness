@@ -1,7 +1,9 @@
-import type { NextRequest } from "next/server";
-import { recordQuestProgress } from "@/lib/quest-api";
+import { NextResponse } from "next/server";
 
-/** Confirms already-recorded progress; rewards are claimed once by the SQL transaction. */
-export async function POST(req: NextRequest) {
-  return recordQuestProgress(req, true);
+/**
+ * Retired: the app never calls this. Quests are settled by POST /api/xp/award in
+ * the same transaction as the workout, so no separate completion request exists.
+ */
+export async function POST() {
+  return NextResponse.json({ error: "Quests are completed by saved workouts. Use /api/xp/award." }, { status: 410 });
 }
