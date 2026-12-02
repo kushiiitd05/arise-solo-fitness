@@ -6,13 +6,13 @@ import { AnimatePresence } from "framer-motion";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import AwakeningScreen from "@/components/arise/AwakeningScreen";
 import Dashboard from "@/components/arise/Dashboard";
-import Reader from "@/components/arise/Reader";
 import PenaltyZone from "@/components/arise/PenaltyZone";
 import SystemNotification from "@/components/system/SystemNotification";
 import { gameReducer, initialState, xpForLevel } from "@/lib/gameReducer";
 import { loadUser, createUser } from "@/lib/services/userService";
 import { getDailyQuests, checkPenaltyZone } from "@/lib/services/questService";
 import { composeLoadoutStats } from "@/lib/game/loadoutStats";
+import { applyReadingLog, loadReadingLog, saveReadingLog } from "@/lib/content/readingLog";
 import { getUserInventory } from "@/lib/services/inventoryService";
 
 /** Map raw Supabase row fields (snake_case) to GameState user shape (camelCase) */
@@ -37,6 +37,7 @@ function mapDbUserToState(dbUser: any, dbStats: any) {
       perception:     dbStats.perception ?? 10,
       sense:          dbStats.sense ?? 10,
       availablePoints: dbStats.available_stat_points ?? 0,
+      manaSpent:      dbStats.mana_spent ?? 0,
       totalWorkouts:  dbStats.total_workouts_completed ?? dbStats.total_workouts ?? 0,
       currentStreak:  dbStats.current_streak ?? 0,
       longestStreak:  dbStats.longest_streak ?? 0,
@@ -77,7 +78,10 @@ export default function Home() {
       const unlocked = dbData.user.chapters_unlocked ?? 1;
       dispatch({ type: "SET_DATA", payload: {
         user: { ...initialState.user, ...base, stats }, stats, shadows: shadowIds,
-        chapters: initialState.chapters.map((ch, i) => ({ ...ch, unlocked: i < unlocked })),
+        chapters: applyReadingLog(
+          initialState.chapters.map((ch, i) => ({ ...ch, unlocked: i < unlocked })),
+          loadReadingLog(localStorage, userId),
+        ),
         isPenaltyZone: penalty,
       } });
       if (quests?.quests?.length) dispatch({ type: "SET_DAILY_QUESTS", payload: quests.quests });
@@ -112,6 +116,10 @@ export default function Home() {
     return () => { active = false; generation++; subscription.unsubscribe(); };
   }, []);
 
+  useEffect(() => {
+    if (state.user.id) saveReadingLog(localStorage, state.user.id, state.chapters);
+  }, [state.user.id, state.chapters]);
+
   const handleAwaken = async (username: string, jobClass: string) => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) throw new Error("A confirmed sign-in is required before awakening.");
@@ -132,7 +140,6 @@ export default function Home() {
     </div>
   );
 
-  const chapter = state.chapters.find(c => c.id === state.activeChapterId);
   const awakened = Boolean(state.user.id && state.user.jobClass !== "NONE");
   return (
     <main className="min-h-screen relative bg-[#030308] selection:bg-violet-500/30">
@@ -142,7 +149,6 @@ export default function Home() {
       </div>}
       <SystemNotification notifications={state.notifications} onDismiss={id => dispatch({ type: "DISMISS_NOTIFICATION", payload: id })} />
       <AnimatePresence>{state.isPenaltyZone && <PenaltyZone key="penalty" onStart={() => dispatch({ type: "CLEAR_PENALTY" })} />}</AnimatePresence>
-      <AnimatePresence mode="wait">{state.activeChapterId && chapter && <Reader key="reader" chapterId={state.activeChapterId} isUnlocked={chapter.unlocked} onClose={() => dispatch({ type: "CLOSE_READER" })} />}</AnimatePresence>
       {awakened ? <Dashboard state={state} dispatch={dispatch} /> : <AwakeningScreen onStart={handleAwaken} />}
     </main>
   );
