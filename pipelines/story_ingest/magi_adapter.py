@@ -290,11 +290,14 @@ def magi_predictor(cache_dir: Path, device: str = "cuda") -> Predictor:
     """Build a predictor that loads MAGIv2 on first use and reuses it afterwards."""
     state: dict[str, Any] = {}
 
-    def predict(pixels: Any) -> tuple[Mapping[str, Any], Sequence[str], Mapping[str, Any]]:
-        started = time.perf_counter()
+    def load() -> Any:
         if "model" not in state:
             state["model"] = _load_model(Path(cache_dir).resolve(), device)
-        model = state["model"]
+        return state["model"]
+
+    def predict(pixels: Any) -> tuple[Mapping[str, Any], Sequence[str], Mapping[str, Any]]:
+        started = time.perf_counter()
+        model = load()
 
         import torch
         import transformers
@@ -319,6 +322,7 @@ def magi_predictor(cache_dir: Path, device: str = "cuda") -> Predictor:
         }
         return raw, ocr, runtime
 
+    predict.load = load
     return predict
 
 
