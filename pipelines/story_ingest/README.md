@@ -1,5 +1,4 @@
 # Private story-analysis pipeline
-
 A resumable coordinator for authorized comic pages: normal reader navigation → verified page files → overlapping regions → OCR → grounded visual observations → separate image embeddings → cited summaries and provisional entity records. The live fitness game does not load these models or automatically adopt their outputs.
 
 The requested end chapter is a discovery limit, not proof that chapter 210 exists. The selected translation is fixed by group ID; duplicate editions are preserved for review. The first inspected source chapter had 50 reader pages. Page images, detected regions and character crops are different counts; no 400,000-image total has been established.
@@ -148,3 +147,14 @@ node --check pipelines/story_ingest/source.mjs
 ```
 
 Offline tests cover leases/fencing, bounded retry, corrupt/missing outputs and vectors, image tiling, malformed boxes, invented evidence IDs, manifest coverage/identity/hash/path checks, backend model checks and synthesis budgets. Actual inference and source-access receipts are private runtime evidence, not part of CI or the public repository.
+
+## Long run from files on disk
+
+Set `remote.download` to `false` and `remote.import_from` to a folder holding one CBZ/ZIP per chapter. The feeder takes the earliest chapter that is present and settled (`remote.quiet_seconds`, default 120), so gaps and half-written files are skipped until they arrive. The server analyses the earliest transferred, unfinished chapter and never waits on a gap.
+
+Enable MAGIv2 dialogue reading with a `magi` block (`enabled`, `python`, `cache_dir`, `revision`, `device`, `timeout`). Keep `tile_height` at no more than twice the page width. MAGIv2 is for private noncommercial research only.
+
+### Two passes
+
+1. `runner.py story` reads dialogue with MAGI and writes `chapters/<key>/story.json`, `dialogue.json` and `story-bible.json` (five-chapter arcs) without sending images to the vision model. It exits after `story_idle_polls` (default 30) empty polls.
+2. `runner.py analyze` then runs the full vision, embedding and summary analysis, reusing the MAGI readings.
