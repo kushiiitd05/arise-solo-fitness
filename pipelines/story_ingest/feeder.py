@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 
+from importer import local_files
 from runner import Pipeline, SourceAccessRequired, SourceChallenged, SourceRateLimited, log, validate_source_manifest
 from state import atomic_json
 
@@ -61,7 +62,8 @@ class SshRemote:
 
 
 class Feeder:
-    def __init__(self, root, settings, remote, source):
+    def __init__(self, root, settings, remote, source, local=None):
+        self.local = local
         self.root = Path(root)
         self.settings = settings
         self.remote = remote
@@ -77,14 +79,19 @@ class Feeder:
 
     def step(self, entries):
         states = self.remote.chapter_states()
-        entry = next((item for item in entries if item["key"] not in states), None)
-        if entry is None:
+        pending = [item for item in entries if item["key"] not in states]
+        if not pending:
             return "all_shipped"
         if sum(value == "waiting" for value in states.values()) >= self.settings.get("max_buffer", 3):
             return "buffer_full"
-        if not self.staged(entry):
-            if not self.settings.get("download", True):
+        if self.settings.get("download", True):
+            entry = pending[0]
+        else:
+            # Operator files may have gaps: take the earliest chapter that is actually here.
+            entry = next((item for item in pending if self.staged(item) or (self.local and self.local(item))), None)
+            if entry is None:
                 return "waiting_files"
+        if not self.staged(entry):
             self.source(entry)
             if not self.staged(entry):
                 raise RuntimeError("Downloaded chapter did not pass verification")
@@ -128,9 +135,10 @@ def main():
 
     settings = {**config["remote"], "max_pages_per_chapter": config.get("max_pages_per_chapter", 500)}
     remote = SshRemote(root, settings)
-    feeder = Feeder(root, settings, remote, source)
+    local = local_files(root, config, settings["import_from"], settings.get("quiet_seconds", 120)) if settings.get("import_from") else None
+    feeder = Feeder(root, settings, remote, source, local)
     catalogue = json.loads((root / "catalog.json").read_text())
-    entries = [entry for entry in catalogue["chapters"] if float(entry["number"]) <= config["max_chapter"]]
+    entries = sorted((entry for entry in catalogue["chapters"] if float(entry["number"]) <= config["max_chapter"]), key=lambda entry: float(entry["number"]))
     published = False
     failures = 0
     if sys.platform == "darwin":
