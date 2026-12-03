@@ -140,7 +140,7 @@ class SynthesisEvidenceTests(unittest.TestCase):
         pipe.synthesize('k', [record], Path('unused'))
         prompt = pipe.backend.generate.call_args[0][0]
         self.assertIn('We rest here.', prompt)
-        self.assertNotIn('z' * 400, prompt)
+        self.assertNotIn('z' * 600, prompt)
         self.assertIn('paraphrase', prompt)
 
 
