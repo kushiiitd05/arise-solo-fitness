@@ -115,6 +115,23 @@ def import_chapter(root, config, entry, source):
     return manifest
 
 
+def local_files(root, config, directory, quiet_seconds=120):
+    """Return a provider that imports one chapter when its file is present, settled and readable."""
+    def provide(entry):
+        source = chapter_sources(directory).get("%g" % float(entry["number"]))
+        if source is None or time.time() - source.stat().st_mtime < quiet_seconds:
+            return False
+        try:
+            import_chapter(root, config, entry, source)
+        except ValueError as error:
+            if "STORAGE_PAUSED" in str(error):
+                raise
+            print(json.dumps({"chapter": entry["number"], "not_ready": str(error)[:200]}), flush=True)
+            return False
+        return True
+    return provide
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
