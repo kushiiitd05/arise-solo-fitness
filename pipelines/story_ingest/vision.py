@@ -54,12 +54,12 @@ class Ollama:
         self.identity = {"name": model["name"], "digest": model["digest"], "capabilities": show["capabilities"]}
         return self.identity
 
-    def generate(self, prompt, schema, image=None, predict=None):
+    def generate(self, prompt, schema, image=None, predict=None, temperature=0):
         if not self.identity:
             self.verify()
         body = {"model": self.config["model"], "prompt": prompt, "format": schema, "stream": False, "think": False,
                 "keep_alive": self.config.get("keep_alive", "3m"),
-                "options": {"temperature": 0, "num_ctx": self.config.get("context", 8192), "num_predict": predict or self.config.get("predict", 650), "num_thread": self.config.get("threads", 8)}}
+                "options": {"temperature": temperature, "seed": 7, "num_ctx": self.config.get("context", 8192), "num_predict": predict or self.config.get("predict", 650), "num_thread": self.config.get("threads", 8)}}
         if image is not None:
             body["images"] = [base64.b64encode(image).decode("ascii")]
         result = self.request("/api/generate", body)
@@ -98,6 +98,40 @@ def validate_observation(value):
         if actor.get("name") is not None and (not isinstance(actor["name"], str) or not isinstance(actor.get("name_evidence"), str) or not actor["name_evidence"].strip()):
             raise ValueError("Named character has no explicit visible name evidence")
     return value
+
+
+def repair_observation(value):
+    """Drop claims that cannot be supported instead of losing the whole region. Never adds anything."""
+    if not isinstance(value, dict) or not isinstance(value.get("characters"), list):
+        return value
+    kept, ids, repairs = [], set(), 0
+    for actor in value["characters"]:
+        box = actor.get("bbox") if isinstance(actor, dict) else None
+        usable = (isinstance(box, list) and len(box) == 4 and all(not isinstance(x, bool) and isinstance(x, (int, float)) and 0 <= x <= 1000 for x in box)
+                  and box[0] < box[2] and box[1] < box[3] and isinstance(actor.get("id"), str) and bool(actor["id"]) and actor["id"] not in ids
+                  and isinstance(actor.get("appearance"), str))
+        if not usable or len(kept) >= 12:
+            repairs += 1
+            continue
+        if actor.get("name") is not None and not (isinstance(actor.get("name_evidence"), str) and actor["name_evidence"].strip()):
+            actor = {**actor, "name": None, "name_evidence": None}
+            repairs += 1
+        ids.add(actor["id"])
+        kept.append(actor)
+    return {**value, "characters": kept, "repairs": repairs} if repairs else value
+
+
+def repair_summary(value, allowed_ids):
+    """Keep only references that exist; a fact left with none is dropped."""
+    if not isinstance(value, dict) or not isinstance(value.get("facts"), list):
+        return value
+    facts = []
+    for fact in value["facts"]:
+        refs = fact.get("evidence_ids") if isinstance(fact, dict) else None
+        known = [ref for ref in refs if isinstance(ref, str) and ref in allowed_ids] if isinstance(refs, list) else []
+        if known:
+            facts.append({**fact, "evidence_ids": known})
+    return {**value, "facts": facts}
 
 
 def validate_summary(value, allowed_ids):
